@@ -1,9 +1,44 @@
 """Stable Streamlit widget identity and localized selection helpers."""
 
+import html
+
 import streamlit as st
 
 from app.config import config
 from webui.core.settings import _set_runtime_config
+
+
+_PANEL_ICONS = ("script", "video", "audio", "subtitle")
+
+
+def render_studio_panel_header(title: str, *, step: str, icon: str) -> None:
+    """Render a consistent studio panel header while preserving translated titles."""
+    clean_title = str(title or "").strip().strip("*").strip()
+    icon_slug = icon if icon in _PANEL_ICONS else "script"
+    extra_badge = ""
+    if icon_slug == "audio":
+        extra_badge = (
+            '<span class="mpt-audio-meter" aria-hidden="true">'
+            "<i></i><i></i><i></i><i></i>"
+            "</span>"
+        )
+    elif icon_slug == "video":
+        extra_badge = '<span class="mpt-frame-tag" aria-hidden="true">24FPS</span>'
+    elif icon_slug == "subtitle":
+        extra_badge = '<span class="mpt-type-tag" aria-hidden="true">Aa</span>'
+    elif icon_slug == "script":
+        extra_badge = '<span class="mpt-script-tag" aria-hidden="true">DRAFT</span>'
+
+    st.html(
+        f'<div id="mpt-studio-{icon_slug}" class="mpt-panel-header mpt-panel-header--{icon_slug}">'
+        f'<div class="mpt-panel-header__icon mpt-panel-header__icon--{icon_slug}" aria-hidden="true"></div>'
+        '<div class="mpt-panel-header__text">'
+        f'<span class="mpt-panel-header__step">{html.escape(step)}</span>'
+        f'<h2 class="mpt-panel-header__title">{html.escape(clean_title)}</h2>'
+        "</div>"
+        f"{extra_badge}"
+        "</div>"
+    )
 
 
 def localized_widget_key(name, *parts):

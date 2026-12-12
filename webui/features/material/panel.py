@@ -10,7 +10,7 @@ from app.services import material_upload as material_upload_service
 from app.utils import utils
 from webui.components.grouped_select import grouped_selectbox
 from webui.core.settings import _delete_runtime_config, _saved_ui_choice, _saved_ui_number, _set_runtime_config
-from webui.core.widgets import localized_widget_key, stable_selectbox
+from webui.core.widgets import localized_widget_key, render_studio_panel_header, stable_selectbox
 from webui.features.generation.loomloom_video import load_loomloom_video_capability, render_loomloom_video_settings
 from webui.features.loomloom import effective_loomloom_api_token
 from webui.features.material.video_providers import (
@@ -77,8 +77,8 @@ def render_video_settings(
     uploaded_files = []
     charge_panel = None
     with panel:
-        with st.container(border=True):
-            st.write(tr("Video Settings"))
+        with st.container(border=True, key="studio_panel_video"):
+            render_studio_panel_header(tr("Video Settings"), step="REEL 02", icon="video")
             video_concat_modes = [
                 (tr("Sequential"), "sequential"),
                 (tr("Random"), "random"),

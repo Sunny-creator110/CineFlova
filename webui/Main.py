@@ -39,7 +39,7 @@ from webui.core.settings import (
 )
 from webui.core.session import initialize_creation_session, session_translators
 from webui.core.widgets import (
-    localized_widget_key, stable_selectbox,
+    localized_widget_key, render_studio_panel_header, stable_selectbox,
 )
 from webui.features.subtitle.panel import render_subtitle_settings
 from webui.features.generation.controls import render_generation_controls
@@ -71,14 +71,24 @@ from webui.settings.llm import (
     get_llm_provider_label,
 )
 
+_STUDIO_FAVICON = (
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E"
+    "%3Crect width='64' height='64' rx='14' fill='%23171A1D'/%3E"
+    "%3Crect x='7' y='11' width='50' height='42' rx='8' fill='%2320252A' stroke='%23E7C99A' stroke-width='2.5'/%3E"
+    "%3Cpath d='M13 18h6M25 18h6M13 46h6M25 46h6' stroke='%23A6AAA9' stroke-width='2.5' stroke-linecap='round'/%3E"
+    "%3Cpolygon points='26,22 46,32 26,42' fill='%23E58A48'/%3E"
+    "%3Cpath d='M15 32h7' stroke='%23F3F0E8' stroke-width='2.5' stroke-linecap='round'/%3E"
+    "%3C/svg%3E"
+)
+
 st.set_page_config(
-    page_title="MoneyPrinterTurbo",
-    page_icon="🤖",
+    page_title="CineFlova",
+    page_icon=_STUDIO_FAVICON,
     layout="wide",
     initial_sidebar_state="auto",
     menu_items={
         "Report a bug": "https://github.com/harry0703/MoneyPrinterTurbo/issues",
-        "About": "# MoneyPrinterTurbo\nSimply provide a topic or keyword for a video, and it will "
+        "About": "# CineFlova\nSimply provide a topic or keyword for a video, and it will "
         "automatically generate the video copy, video materials, video subtitles, "
         "and video background music before synthesizing a high-definition short "
         "video.\n\nhttps://github.com/harry0703/MoneyPrinterTurbo",
@@ -171,20 +181,36 @@ def _render_brand(available_update: str | None = None):
             f'aria-label="{update_label}" title="{update_label}">'
             f"{update_label}</a>"
         )
-    st.markdown(
-        f"""
-        <h1 class="mpt-brand">
-            <span class="mpt-brand__name">MoneyPrinterTurbo</span>
-            <a class="mpt-brand__version"
-               href="https://github.com/harry0703/MoneyPrinterTurbo"
-               target="_blank"
-               rel="noopener noreferrer"
-               aria-label="Open MoneyPrinterTurbo on GitHub"
-               title="Open project on GitHub">v{html.escape(str(config.project_version))}</a>
-            {update_link}
-        </h1>
-        """,
-        unsafe_allow_html=True,
+    brand_badge = '<span class="mpt-brand__badge" aria-hidden="true"></span>'
+    nav_links = (
+        '<nav class="mpt-studio-nav" aria-label="Production sections">'
+        '<a class="mpt-studio-nav__item" href="#mpt-studio-script"><span>01</span>'
+        f"{html.escape(tr('Video Script Settings').strip().strip('*').strip())}</a>"
+        '<a class="mpt-studio-nav__item" href="#mpt-studio-video"><span>02</span>'
+        f"{html.escape(tr('Video Settings').strip().strip('*').strip())}</a>"
+        '<a class="mpt-studio-nav__item" href="#mpt-studio-audio"><span>03</span>'
+        f"{html.escape(tr('Audio Settings').strip().strip('*').strip())}</a>"
+        '<a class="mpt-studio-nav__item" href="#mpt-studio-subtitle"><span>04</span>'
+        f"{html.escape(tr('Subtitle Settings').strip().strip('*').strip())}</a>"
+        "</nav>"
+    )
+    st.html(
+        '<div class="mpt-brand-lockup">'
+        f"{brand_badge}"
+        '<div class="mpt-brand-copy">'
+        '<h1 class="mpt-brand">'
+        '<span class="mpt-brand__name">CineFlova</span>'
+        '<a class="mpt-brand__version" '
+        'href="https://github.com/harry0703/MoneyPrinterTurbo" '
+        'target="_blank" rel="noopener noreferrer" '
+        'aria-label="Open CineFlova on GitHub" '
+        f'title="Open project on GitHub">v{html.escape(str(config.project_version))}</a>'
+        f"{update_link}"
+        "</h1>"
+        '<p class="mpt-brand__subtitle">CINEMATIC VIDEO PRODUCTION WORKSTATION</p>'
+        f"{nav_links}"
+        "</div>"
+        "</div>"
     )
 
 
@@ -545,8 +571,10 @@ def _render_main_llm_selector():
 def _render_script_settings(panel, params):
     """渲染文案设置并更新生成参数。"""
     with panel:
-        with st.container(border=True):
-            st.write(tr("Video Script Settings"))
+        with st.container(border=True, key="studio_panel_script"):
+            render_studio_panel_header(
+                tr("Video Script Settings"), step="SCENE 01", icon="script"
+            )
             _render_main_llm_selector()
             params.video_subject = st.text_area(
                 tr("Video Subject"),
@@ -796,6 +824,43 @@ def _render_application():
 
 
 _render_application()
+st.html(
+    """<script>
+    (() => {
+        if (window.__mptCursorHaloInit) return;
+        const finePointer = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+        const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (!finePointer || reducedMotion) return;
+        window.__mptCursorHaloInit = true;
+        const halo = document.createElement("div");
+        halo.className = "mpt-cursor-halo";
+        halo.setAttribute("aria-hidden", "true");
+        document.body.appendChild(halo);
+        let rafId = 0;
+        let targetX = -999;
+        let targetY = -999;
+        const render = () => {
+            rafId = 0;
+            halo.style.transform = `translate3d(${targetX}px, ${targetY}px, 0)`;
+        };
+        window.addEventListener("pointermove", (event) => {
+            if (event.pointerType && event.pointerType !== "mouse") return;
+            targetX = event.clientX;
+            targetY = event.clientY;
+            if (!halo.classList.contains("is-visible")) {
+                halo.classList.add("is-visible");
+            }
+            if (!rafId) {
+                rafId = window.requestAnimationFrame(render);
+            }
+        }, { passive: true });
+        document.addEventListener("pointerleave", () => {
+            halo.classList.remove("is-visible");
+        }, { passive: true });
+    })();
+    </script>""",
+    unsafe_allow_javascript=True,
+)
 if is_desktop:
     # 纯样式通过 Streamlit 的事件容器发送，不额外占用页面空间。
     st.html('<style id="mpt-desktop-ready"></style>')

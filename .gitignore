@@ -46,3 +46,21 @@ htmlcov/
 
 # Claude Code 订阅令牌（docker compose 自动读取），禁止提交
 .env
+.env.*
+!.env.example
+
+# Python caches, test outputs, and local keys/media
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.pem
+*.key
+*.secret
+moneyprinterturbo-keys.json
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+*.zip

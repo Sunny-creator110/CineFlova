@@ -16,7 +16,7 @@ from app.providers.tts.voices import describe_voices
 from app.services import voice
 from webui.components.grouped_select import grouped_selectbox
 from webui.core.settings import _saved_ui_choice, _set_runtime_config, credential_signature
-from webui.core.widgets import localized_widget_key, stable_selectbox
+from webui.core.widgets import localized_widget_key, render_studio_panel_header, stable_selectbox
 from webui.features.audio import VOICE_MODE_NONE, VOICE_MODE_TTS, VOICE_MODE_UPLOAD
 from webui.features.audio.bgm_panel import render_background_music_settings
 from webui.features.audio.preview import render_voice_preview
@@ -41,8 +41,8 @@ def voice_rate_not_supported_help(tts_server, voice_name, *, tr):
 def render_audio_settings(panel, params, *, tr, locales, open_tts_settings, sync_provider_widgets):
     """渲染音频设置并返回上传音频与当前配音模式。"""
     with panel:
-        with st.container(border=True):
-            st.write(tr("Audio Settings"))
+        with st.container(border=True, key="studio_panel_audio"):
+            render_studio_panel_header(tr("Audio Settings"), step="MIX 03", icon="audio")
 
             # 配音方式是音频设置的一级状态，负责明确区分自动配音、用户上传和无配音。
             # 旧配置没有 voice_mode 时，根据原 tts_server 的无配音哨兵保持兼容。
@@ -318,7 +318,8 @@ def render_audio_settings(panel, params, *, tr, locales, open_tts_settings, sync
                 uploaded_audio_file = render_uploaded_voiceover(
                     params, voice_volume_options, tr=tr
                 )
-            uploaded_bgm_file = render_background_music_settings(
-                params, tr=tr, open_tts_settings=open_tts_settings
-            )
+            with st.container(key="audio_studio_bgm_zone"):
+                uploaded_bgm_file = render_background_music_settings(
+                    params, tr=tr, open_tts_settings=open_tts_settings
+                )
     return uploaded_audio_file, uploaded_bgm_file, voice_mode

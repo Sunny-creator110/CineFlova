@@ -122,9 +122,14 @@ def _render_generation_header(title, *, progress=None, status=""):
         f'<span class="mpt-generation-percent" aria-hidden="true">{progress}%</span>'
         if progress is not None else ""
     )
+    engine_state = status or "is-processing"
     st.html(
         f'<div class="mpt-generation-header {status}">'
-        f'<h3>{html.escape(title)}</h3>{percentage}</div>'
+        '<div class="mpt-generation-title-group">'
+        f'<span class="mpt-generation-engine-icon {engine_state}" aria-hidden="true"></span>'
+        f'<h3>{html.escape(title)}</h3>'
+        "</div>"
+        f"{percentage}</div>"
     )
 
 

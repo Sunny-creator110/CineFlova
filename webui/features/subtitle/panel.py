@@ -1,6 +1,8 @@
 """Subtitle controls; preserve the existing widget keys and rendering order."""
 
+import html
 import os
+import re
 
 import streamlit as st
 
@@ -8,7 +10,7 @@ from app.config import config
 from app.services import video
 from webui.components.grouped_select import grouped_selectbox
 from webui.core.settings import _saved_ui_bool, _saved_ui_color, _saved_ui_number, _set_runtime_config
-from webui.core.widgets import _set_stable_widget_value, localized_widget_key, stable_selectbox
+from webui.core.widgets import _set_stable_widget_value, localized_widget_key, render_studio_panel_header, stable_selectbox
 from webui.features.subtitle.font_catalog import discover_fonts, font_choices
 
 
@@ -27,6 +29,59 @@ DEFAULT_SUBTITLE_SETTINGS = {
     "subtitle_background_color": "#000000",
     "rounded_subtitle_background": False,
 }
+
+_HEX_COLOR_RE = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
+
+
+def _safe_hex_color(value, fallback: str) -> str:
+    candidate = str(value or "").strip()
+    return candidate if _HEX_COLOR_RE.match(candidate) else fallback
+
+
+def _render_subtitle_specimen_preview(params) -> None:
+    """Render a compact live typography specimen reflecting active subtitle styling."""
+    enabled = bool(getattr(params, "subtitle_enabled", True))
+    fg = _safe_hex_color(getattr(params, "text_fore_color", "#FFFFFF"), "#FFFFFF")
+    stroke = _safe_hex_color(getattr(params, "stroke_color", "#000000"), "#000000")
+    stroke_w = max(0.0, min(10.0, float(getattr(params, "stroke_width", 1.5) or 0.0)))
+    font_size = max(30, min(100, int(getattr(params, "font_size", 60) or 60)))
+    scaled_px = round(13 + ((font_size - 30) / 70.0) * 9, 1)
+    bg_raw = getattr(params, "text_background_color", False)
+    bg_css = _safe_hex_color(bg_raw, "transparent") if isinstance(bg_raw, str) and bg_raw else "transparent"
+    rounded = bool(getattr(params, "rounded_subtitle_background", False))
+    radius_css = "0.45rem" if rounded and bg_css != "transparent" else ("0.15rem" if bg_css != "transparent" else "0")
+    pad_css = "0.22rem 0.55rem" if bg_css != "transparent" else "0.1rem 0.25rem"
+    position = str(getattr(params, "subtitle_position", "bottom") or "bottom").lower()
+    align_css = {"top": "flex-start", "center": "center"}.get(position, "flex-end")
+    shadow_px = round(min(2.4, stroke_w * 0.35), 2)
+    text_shadow = (
+        f"0 0 {shadow_px}px {stroke}, "
+        f"{shadow_px}px {shadow_px}px 0 {stroke}, "
+        f"-{shadow_px}px -{shadow_px}px 0 {stroke}, "
+        f"{shadow_px}px -{shadow_px}px 0 {stroke}, "
+        f"-{shadow_px}px {shadow_px}px 0 {stroke}"
+        if stroke_w > 0
+        else "0 2px 6px rgba(0, 0, 0, 0.65)"
+    )
+    sample_raw = str(getattr(params, "video_subject", "") or "").strip()
+    sample_text = (sample_raw[:34] + "…") if len(sample_raw) > 34 else (sample_raw or "Cinema Subtitle Preview")
+    dim_class = "" if enabled else " is-disabled"
+    font_label = html.escape(str(getattr(params, "font_name", "") or ""))
+    st.html(
+        f'<div class="mpt-subtitle-specimen{dim_class}" aria-hidden="true">'
+        '<div class="mpt-subtitle-specimen__meta">'
+        '<span>SAFE FRAME</span>'
+        f'<span>{font_size}px · {font_label}</span>'
+        "</div>"
+        f'<div class="mpt-subtitle-specimen__stage" style="align-items:{align_css};">'
+        f'<span class="mpt-subtitle-specimen__line" style="'
+        f"color:{fg};font-size:{scaled_px}px;background:{bg_css};"
+        f"border-radius:{radius_css};padding:{pad_css};text-shadow:{text_shadow};"
+        f'">{html.escape(sample_text)}</span>'
+        "</div>"
+        "</div>"
+    )
+
 
 @st.cache_data(ttl=30, show_spinner=False)
 def get_all_fonts(font_dir):
@@ -82,8 +137,8 @@ def reset_subtitle_settings():
 def render_subtitle_settings(panel, params, *, tr, font_dir):
     """渲染字幕设置并更新生成参数。"""
     with panel:
-        with st.container(border=True):
-            st.write(tr("Subtitle Settings"))
+        with st.container(border=True, key="studio_panel_subtitle"):
+            render_studio_panel_header(tr("Subtitle Settings"), step="TYPE 04", icon="subtitle")
             st.session_state.setdefault(
                 "subtitle_enabled_checkbox",
                 _saved_ui_bool(
@@ -395,6 +450,8 @@ def render_subtitle_settings(panel, params, *, tr, font_dir):
                 )
             ):
                 st.warning(tr("Subtitle Font Does Not Support Text"))
+
+            _render_subtitle_specimen_preview(params)
 
             if st.button(
                 tr("Restore Default Subtitle Settings"),
