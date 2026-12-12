@@ -1928,6 +1928,34 @@ html, body, .stApp {
     border-radius: 0.375rem !important;
 }
 
+/* Scoped CineFlova overrides for grouped_select component inside the live app */
+.stApp .mpt-grouped-select select {
+    background: var(--mpt-bg-primary) !important;
+    border-color: rgba(166, 170, 169, 0.24) !important;
+    border-radius: var(--mpt-radius-control) !important;
+    color: var(--mpt-text-primary) !important;
+}
+
+.stApp .mpt-grouped-select select:hover:not(:disabled) {
+    border-color: rgba(229, 138, 72, 0.56) !important;
+    background: var(--mpt-bg-secondary) !important;
+}
+
+.stApp .mpt-grouped-select select:focus,
+.stApp .mpt-grouped-select select:focus-visible {
+    border-color: var(--mpt-accent-primary) !important;
+    box-shadow: 0 0 0 2px rgba(229, 138, 72, 0.25) !important;
+}
+
+@supports (appearance: base-select) and selector(::picker(select)) {
+    .stApp .mpt-grouped-select.is-enhanced select::picker(select) {
+        background: var(--mpt-bg-secondary) !important;
+        border-color: rgba(231, 201, 154, 0.24) !important;
+        color: var(--mpt-text-primary) !important;
+        border-radius: 0.5rem !important;
+    }
+}
+
 .stApp input,
 .stApp textarea {
     color: var(--mpt-text-primary) !important;

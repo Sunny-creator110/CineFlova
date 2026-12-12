@@ -87,12 +87,12 @@
     height: 2.5rem;
     padding-block: 0;
     padding-inline: 0.65rem 2rem;
-    border: 1px solid rgba(166, 170, 169, 0.24);
-    border-radius: var(--st-base-radius, 0.375rem);
+    border: 1px solid var(--st-widget-border-color, var(--st-secondary-background-color));
+    border-radius: var(--st-base-radius, 0.5rem);
     outline: none;
     appearance: none;
-    background: var(--mpt-bg-primary, #171A1D);
-    color: var(--mpt-text-primary, var(--st-text-color, #F3F0E8));
+    background: var(--st-secondary-background-color);
+    color: inherit;
     font: inherit;
     font-size: var(--mpt-font-body, 0.875rem);
     line-height: 1.4;
@@ -101,11 +101,6 @@
     transition: border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
         background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
         box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.mpt-grouped-select select:hover:not(:disabled) {
-    border-color: rgba(229, 138, 72, 0.56);
-    background: var(--mpt-bg-secondary, #20252A);
 }
 
 .mpt-grouped-select select:disabled {
@@ -117,10 +112,8 @@
     opacity: 0.5;
 }
 
-.mpt-grouped-select select:focus,
-.mpt-grouped-select select:focus-visible {
-    border-color: var(--mpt-accent-primary, var(--st-primary-color, #E58A48));
-    box-shadow: 0 0 0 2px rgba(229, 138, 72, 0.25);
+.mpt-grouped-select select:focus {
+    border-color: var(--st-primary-color);
 }
 
 @media (forced-colors: active) {
@@ -161,10 +154,10 @@
         overflow: auto;
         margin-block: 0.3rem;
         padding: 0.35rem;
-        border: 1px solid rgba(231, 201, 154, 0.24);
-        border-radius: 0.5rem;
-        background: var(--mpt-bg-secondary, #20252A);
-        color: var(--mpt-text-primary, #F3F0E8);
+        border: 1px solid color-mix(in srgb, var(--st-text-color) 18%, transparent);
+        border-radius: var(--mpt-radius-control, 0.4rem);
+        background: var(--st-background-color);
+        color: var(--st-text-color);
         box-shadow: 0 18px 42px rgba(0, 0, 0, 0.58);
         font-family: var(--st-font);
     }
