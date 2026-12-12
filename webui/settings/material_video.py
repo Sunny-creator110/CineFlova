@@ -9,9 +9,11 @@ from app.providers.material.registry import VIDEO_SOURCE_GROUPS
 from app.services import (
     infistar_video,
     jalapeno_video,
+    local_ai_video,
     metaso_minimax,
     muapi,
     modelflare_video,
+    nvidia_nim_video,
     ofox,
     useapi,
     volcengine_seedance,
@@ -574,6 +576,111 @@ def _render_modelflare_provider_settings(*, tr):
         _set_runtime_config("app", config_key, value.strip())
 
 
+def _render_polling_timeout_inputs(prefix, snapshot, *, default_poll, min_poll, default_timeout=1800, tr):
+    """Render bounded poll interval and run timeout inputs for async video providers."""
+    try:
+        saved_poll = int(float(snapshot.get(f"{prefix}_poll_interval") or default_poll))
+    except (TypeError, ValueError, OverflowError):
+        saved_poll = default_poll
+    saved_poll = max(min_poll, min(saved_poll, 60))
+
+    try:
+        saved_timeout = int(float(snapshot.get(f"{prefix}_run_timeout") or default_timeout))
+    except (TypeError, ValueError, OverflowError):
+        saved_timeout = default_timeout
+    saved_timeout = max(30, min(saved_timeout, 7200))
+
+    poll_interval = st.number_input(
+        tr("AI Video Poll Interval Seconds"),
+        min_value=min_poll,
+        max_value=60,
+        value=saved_poll,
+        step=1,
+        key=f"{prefix}_poll_interval_input",
+    )
+    _set_runtime_config("app", f"{prefix}_poll_interval", int(poll_interval))
+
+    run_timeout = st.number_input(
+        tr("AI Video Run Timeout Seconds"),
+        min_value=30,
+        max_value=7200,
+        value=saved_timeout,
+        step=30,
+        key=f"{prefix}_run_timeout_input",
+    )
+    _set_runtime_config("app", f"{prefix}_run_timeout", int(run_timeout))
+
+
+def _render_nvidia_nim_video_settings(*, tr):
+    snapshot = config.snapshot_config_with_pending(config.app)
+    api_key = st.text_input(
+        material_credential_label("NVIDIA NIM Video API Key", tr=tr),
+        value=str(snapshot.get("nvidia_nim_video_api_key") or ""),
+        type="password",
+        help=tr("NVIDIA NIM Video Key Help"),
+        key="nvidia_nim_video_api_key_input",
+        on_change=save_setting_from_widget,
+        args=("app", "nvidia_nim_video_api_key", "nvidia_nim_video_api_key_input", str.strip),
+    )
+    _set_runtime_config("app", "nvidia_nim_video_api_key", api_key.strip())
+
+    base_url = st.text_input(
+        tr("Base Url"),
+        value=str(snapshot.get("nvidia_nim_video_base_url") or ""),
+        placeholder=nvidia_nim_video.DEFAULT_BASE_URL,
+        key="nvidia_nim_video_base_url_input",
+        on_change=save_setting_from_widget,
+        args=("app", "nvidia_nim_video_base_url", "nvidia_nim_video_base_url_input", str.strip),
+    )
+    _set_runtime_config("app", "nvidia_nim_video_base_url", base_url.strip())
+
+    model = st.text_input(
+        tr("Model Name"),
+        value=str(snapshot.get("nvidia_nim_video_model") or nvidia_nim_video.DEFAULT_MODEL),
+        placeholder=nvidia_nim_video.DEFAULT_MODEL,
+        key="nvidia_nim_video_model_input",
+        on_change=save_setting_from_widget,
+        args=("app", "nvidia_nim_video_model", "nvidia_nim_video_model_input", str.strip),
+    )
+    _set_runtime_config("app", "nvidia_nim_video_model", model.strip() or nvidia_nim_video.DEFAULT_MODEL)
+    _render_polling_timeout_inputs("nvidia_nim_video", snapshot, default_poll=5, min_poll=2, tr=tr)
+
+
+def _render_local_ai_video_settings(*, tr):
+    snapshot = config.snapshot_config_with_pending(config.app)
+    base_url = st.text_input(
+        tr("Base Url"),
+        value=str(snapshot.get("local_ai_video_base_url") or local_ai_video.DEFAULT_BASE_URL),
+        placeholder=local_ai_video.DEFAULT_BASE_URL,
+        help=tr("Local AI Video Base URL Help"),
+        key="local_ai_video_base_url_input",
+        on_change=save_setting_from_widget,
+        args=("app", "local_ai_video_base_url", "local_ai_video_base_url_input", str.strip),
+    )
+    _set_runtime_config("app", "local_ai_video_base_url", base_url.strip() or local_ai_video.DEFAULT_BASE_URL)
+
+    model_options = list(local_ai_video.MODELS)
+    configured_model = str(snapshot.get("local_ai_video_model") or local_ai_video.DEFAULT_MODEL).strip()
+    if configured_model not in model_options:
+        model_options.append(configured_model)
+    model = stable_selectbox(
+        tr("Model Name"),
+        options=model_options,
+        default_value=configured_model,
+        format_func=lambda value: local_ai_video.MODELS.get(value, value),
+        key="local_ai_video_model_select",
+        on_change=save_setting_from_widget,
+        args=(
+            "app",
+            "local_ai_video_model",
+            localized_widget_key("local_ai_video_model_select"),
+            lambda value: value,
+        ),
+    )
+    _set_runtime_config("app", "local_ai_video_model", model)
+    _render_polling_timeout_inputs("local_ai_video", snapshot, default_poll=3, min_poll=1, tr=tr)
+
+
 def _render_useapi_token_input(widget_key, app_settings, *, tr):
     """
     The video and image sections edit one shared token and can be on screen
@@ -672,6 +779,10 @@ def render_material_provider_settings(provider, *, tr):
         _render_modelflare_provider_settings(tr=tr)
     elif provider == "hiapi":
         _render_hiapi_provider_settings(app_settings, tr=tr)
+    elif provider == "nvidia_nim_video":
+        _render_nvidia_nim_video_settings(tr=tr)
+    elif provider == "local_ai_video":
+        _render_local_ai_video_settings(tr=tr)
     elif provider == "wavespeed":
         render_wavespeed_settings(tr=tr)
     elif provider == "useapi":

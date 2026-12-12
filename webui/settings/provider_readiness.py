@@ -16,10 +16,12 @@ from app.services import (
     hiapi_video,
     infistar_video,
     jalapeno_video,
+    local_ai_video,
     modelflare_video,
     loomloom,
     metaso_minimax,
     muapi,
+    nvidia_nim_video,
     ofox,
     useapi,
     volcengine_seedance,
@@ -123,6 +125,8 @@ def configured_material_providers(settings, groups, codex_connected=False):
             "muapi": muapi.is_enabled(settings),
             "useapi": useapi.is_enabled(settings),
             "useapi_image": useapi.is_enabled(settings),
+            "nvidia_nim_video": nvidia_nim_video.is_enabled(settings),
+            "local_ai_video": local_ai_video.is_configured(settings),
             "openai_image": image.is_openai_image_enabled(settings),
             "codex_image": bool(
                 codex_connected and _text(settings.get("codex_image_model_name"))

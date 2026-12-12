@@ -815,6 +815,7 @@ class TestLiteLLMProvider(unittest.TestCase):
                 "grok",
                 "minimax",
                 "mimo",
+                "nvidia_nim",
                 "hiapi",
                 "apixo",
                 "apinebula",

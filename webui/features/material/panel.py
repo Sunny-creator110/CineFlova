@@ -184,6 +184,10 @@ def render_video_settings(
                 st.caption(tr("useapi.net AI Video Help"))
             if params.video_source == "useapi_image":
                 st.caption(tr("useapi.net Nano Banana Images Help"))
+            if params.video_source == "nvidia_nim_video":
+                st.caption(tr("NVIDIA NIM AI Video Help"))
+            if params.video_source == "local_ai_video":
+                st.caption(tr("Local AI Video Help"))
             if params.video_source == "local":
                 uploaded_files = render_local_material_upload(tr=tr)
 
@@ -260,7 +264,10 @@ def render_video_settings(
                 (tr("Portrait"), VideoAspect.portrait.value),
                 (tr("Landscape"), VideoAspect.landscape.value),
             ]
-            if params.video_source == "hiapi" and hiapi_profile.supports_square:
+            if (
+                params.video_source in {"nvidia_nim_video", "local_ai_video"}
+                or (params.video_source == "hiapi" and hiapi_profile.supports_square)
+            ):
                 video_aspect_ratios.append((tr("Square"), VideoAspect.square.value))
             if loomloom_video_capability is not None:
                 ratio_labels = {value: label for label, value in video_aspect_ratios}

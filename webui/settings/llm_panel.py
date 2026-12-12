@@ -19,6 +19,20 @@ from webui.settings.provider_panel import (
     render_provider_heading, render_provider_manager_list,
 )
 
+OLLAMA_MODEL_PRESETS = (
+    "qwen3:8b",
+    "gemma3:9b",
+    "llama3.1:8b",
+    "llama3.2:3b",
+)
+
+
+def _apply_ollama_model_preset():
+    preset = str(st.session_state.get("ollama_model_preset_select") or "").strip()
+    if preset:
+        st.session_state["ollama_model_name_input"] = preset
+        _set_runtime_config("app", "ollama_model_name", preset)
+
 
 @st.cache_data(ttl=300, show_spinner=False)
 def get_groq_model_ids(api_key: str, base_url: str) -> list[str]:
@@ -297,6 +311,34 @@ def render_llm_settings(middle_config_panel, app_settings, *, tr, tr_optional, l
                         llm_form_panel.caption(
                             tr("Groq API Key Required for Model List")
                         )
+            elif llm_provider == "ollama":
+                preset_options = ["", *OLLAMA_MODEL_PRESETS]
+                current_preset = llm_model_name if llm_model_name in OLLAMA_MODEL_PRESETS else ""
+                llm_form_panel.selectbox(
+                    tr("Ollama Model Presets"),
+                    options=preset_options,
+                    index=preset_options.index(current_preset),
+                    format_func=lambda value: value or tr("Ollama Model Preset Custom"),
+                    help=tr("Ollama Model Presets Help"),
+                    key="ollama_model_preset_select",
+                    on_change=_apply_ollama_model_preset,
+                )
+                st_llm_model_name = llm_form_panel.text_input(
+                    tr("Model Name"),
+                    value=llm_model_name,
+                    key="ollama_model_name_input",
+                    on_change=save_setting_from_widget,
+                    args=(
+                        "app",
+                        "ollama_model_name",
+                        "ollama_model_name_input",
+                        lambda value, llm_provider_spec=llm_provider_spec: (
+                            normalize_provider_override(
+                                value, llm_provider_spec.default_model
+                            )
+                        ),
+                    ),
+                )
             else:
                 st_llm_model_name = llm_form_panel.text_input(
                     tr("Model Name"),

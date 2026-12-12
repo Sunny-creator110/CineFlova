@@ -105,6 +105,9 @@ def _generate_response(
     app_config=None,
     request_timeout: float | None = None,
     max_retries: int | None = None,
+    *,
+    system_prompt: str | None = None,
+    response_format: dict | None = None,
 ) -> str:
     credentials = []
     try:
@@ -236,13 +239,24 @@ def _generate_response(
             )
 
         if adapter in openai_adapter.ADAPTERS:
-            return openai_adapter.generate(
-                adapter=adapter, prompt=prompt, model_name=model_name,
-                llm_provider=llm_provider, api_key=api_key, base_url=base_url,
-                api_version=api_version, extra_values=extra_values,
-                request_timeout=request_timeout, max_retries=max_retries,
-                credentials=credentials,
-            )
+            adapter_kwargs = {
+                "adapter": adapter,
+                "prompt": prompt,
+                "model_name": model_name,
+                "llm_provider": llm_provider,
+                "api_key": api_key,
+                "base_url": base_url,
+                "api_version": api_version,
+                "extra_values": extra_values,
+                "request_timeout": request_timeout,
+                "max_retries": max_retries,
+                "credentials": credentials,
+            }
+            if system_prompt is not None:
+                adapter_kwargs["system_prompt"] = system_prompt
+            if response_format is not None:
+                adapter_kwargs["response_format"] = response_format
+            return openai_adapter.generate(**adapter_kwargs)
 
         raise ValueError(f"{llm_provider}: unsupported LLM adapter '{adapter}'")
 
@@ -590,16 +604,103 @@ def generate_terms(
 
     logger.info(f"subject: {video_subject}, match_script_order: {match_script_order}")
 
+    def _parse_terms_response(raw_response: str) -> List[str]:
+        parsed = None
+        try:
+            parsed = json.loads(_strip_code_fence(raw_response))
+        except Exception as e:
+            logger.warning(f"failed to generate video terms: {str(e)}")
+            if raw_response:
+                try:
+                    parsed = _extract_embedded_json(raw_response, "[")
+                except ValueError as e:
+                    logger.warning(f"failed to generate video terms: {str(e)}")
+
+        # Ollama's json_object mode sometimes wraps the array in an object
+        # (e.g. {"terms": [...]}); accept a dict containing a list of strings.
+        if isinstance(parsed, dict):
+            list_candidate = next(
+                (
+                    value
+                    for value in parsed.values()
+                    if isinstance(value, list)
+                    and all(isinstance(term, str) for term in value)
+                ),
+                None,
+            )
+            if list_candidate is not None:
+                parsed = list_candidate
+            elif raw_response:
+                try:
+                    parsed = _extract_embedded_json(raw_response, "[")
+                except ValueError:
+                    pass
+
+        # Apply the same contract to direct JSON and prose-wrapped recovery.
+        # Otherwise a nonempty array of numbers or objects reaches material search.
+        if not isinstance(parsed, list) or not all(
+            isinstance(term, str) for term in parsed
+        ):
+            logger.error("response is not a list of strings.")
+            return []
+
+        # The model may ignore the requested count or return blank strings.
+        # Enforce the prompt contract before material providers are contacted;
+        # repeated topics remain meaningful in chronological mode.
+        if keyword_language == "zh":
+            # 和任务实际发送的搜索词使用相同分隔规则，再限制条数并校验语言。
+            terms = utils.split_comma_separated_terms(
+                ", ".join(parsed)
+            )[:amount]
+            if not all(map(utils.contains_han, terms)):
+                logger.warning("some video search terms did not contain Chinese characters")
+                return []
+            return terms
+        return [term.strip() for term in parsed if term.strip()][:amount]
+
+    runtime_app_config = app_config if app_config is not None else config.app
+    is_ollama = (
+        str(
+            runtime_app_config.get("llm_provider", DEFAULT_LLM_PROVIDER_ID)
+        ).lower()
+        == "ollama"
+    )
+
     search_terms = []
     response = ""
     for i in range(_max_retries):
         search_terms = []
+        used_ollama_json_fallback = False
         try:
             with _json_answer():
-                if app_config is None:
-                    response = _generate_response(prompt)
+                if is_ollama:
+                    try:
+                        json_kwargs = {
+                            "system_prompt": "Return only a JSON array of strings.",
+                            "response_format": {"type": "json_object"},
+                        }
+                        if app_config is None:
+                            response = _generate_response(prompt, **json_kwargs)
+                        else:
+                            response = _generate_response(
+                                prompt, app_config=app_config, **json_kwargs
+                            )
+                        if not response.startswith("Error: "):
+                            search_terms = _parse_terms_response(response)
+                    except Exception:
+                        search_terms = []
+
+                    if not search_terms:
+                        used_ollama_json_fallback = True
+                        if app_config is None:
+                            response = _generate_response(prompt)
+                        else:
+                            response = _generate_response(prompt, app_config=app_config)
                 else:
-                    response = _generate_response(prompt, app_config=app_config)
+                    if app_config is None:
+                        response = _generate_response(prompt)
+                    else:
+                        response = _generate_response(prompt, app_config=app_config)
             if response.startswith("Error: "):
                 # generate_terms 的公开返回类型是 List[str]。如果把 Provider 的
                 # 错误文案原样返回，下游只做空值判断时会把非空字符串误认为成功，
@@ -607,36 +708,10 @@ def generate_terms(
                 # 这里统一返回空列表，让任务编排层在真实故障位置立即结束任务。
                 logger.error(f"failed to generate video terms: {response}")
                 return []
-            search_terms = json.loads(_strip_code_fence(response))
+            if not is_ollama or used_ollama_json_fallback:
+                search_terms = _parse_terms_response(response)
         except Exception as e:
             logger.warning(f"failed to generate video terms: {str(e)}")
-            if response:
-                try:
-                    search_terms = _extract_embedded_json(response, "[")
-                except ValueError as e:
-                    logger.warning(f"failed to generate video terms: {str(e)}")
-
-        # Apply the same contract to direct JSON and prose-wrapped recovery.
-        # Otherwise a nonempty array of numbers or objects reaches material search.
-        if not isinstance(search_terms, list) or not all(
-            isinstance(term, str) for term in search_terms
-        ):
-            logger.error("response is not a list of strings.")
-            search_terms = []
-
-        # The model may ignore the requested count or return blank strings.
-        # Enforce the prompt contract before material providers are contacted;
-        # repeated topics remain meaningful in chronological mode.
-        if keyword_language == "zh":
-            # 和任务实际发送的搜索词使用相同分隔规则，再限制条数并校验语言。
-            search_terms = utils.split_comma_separated_terms(
-                ", ".join(search_terms)
-            )[:amount]
-            if not all(map(utils.contains_han, search_terms)):
-                logger.warning("some video search terms did not contain Chinese characters")
-                search_terms = []
-        else:
-            search_terms = [term.strip() for term in search_terms if term.strip()][:amount]
         if search_terms:
             break
         if i < _max_retries - 1:

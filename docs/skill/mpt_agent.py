@@ -42,6 +42,8 @@ SUPPORTED_SOURCES = {
     "modelflare",
     "hiapi",
     "jalapeno",
+    "nvidia_nim_video",
+    "local_ai_video",
     # Keep aligned with ``CLI_VIDEO_SOURCES`` in app.providers.material.registry. A source that
     # the CLI accepts must not be rejected here as unsupported.
     "openai_image",
@@ -594,6 +596,17 @@ def missing_config(config_path: Path, cli_args: list[str]) -> tuple[str, list[st
             missing.append("hiapi_video_api_key")
         if not has_cli_option(cli_args, "--confirm-hiapi-charge"):
             missing.append("confirm_hiapi_charge")
+    elif source == "nvidia_nim_video":
+        value = (
+            _plain_config_value(text, "nvidia_nim_video_api_key").strip()
+            or os.environ.get("NVIDIA_NIM_VIDEO_API_KEY", "").strip()
+            or _plain_config_value(text, "nvidia_nim_api_key").strip()
+            or os.environ.get("NVIDIA_API_KEY", "").strip()
+        )
+        if not _has_configured_value(value) and "nvidia_nim_api_key" not in missing:
+            missing.append("nvidia_nim_video_api_key")
+    elif source == "local_ai_video":
+        pass
     elif source == "codex_image":
         if not _has_configured_value(_plain_config_value(text, "codex_image_model_name")):
             missing.append("codex_image_model_name")

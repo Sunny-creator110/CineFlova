@@ -32,12 +32,14 @@ from app.services import (
     infistar_video,
     hiapi_video,
     jalapeno_video,
+    local_ai_video,
     modelflare_video,
     llm,
     loomloom,
     material,
     metaso_minimax,
     muapi,
+    nvidia_nim_video,
     ofox,
     render_backend,
     sonilo,
@@ -1047,6 +1049,22 @@ def get_video_materials(
                 details={"hiapi_task_id": exc.task_id} if exc.task_id else None,
             )
             return None
+        except nvidia_nim_video.NvidiaNimVideoError as exc:
+            _mark_task_failed(
+                task_id,
+                "materials",
+                str(exc),
+                details={"nvidia_nim_task_id": exc.task_id} if exc.task_id else None,
+            )
+            return None
+        except local_ai_video.LocalAIVideoError as exc:
+            _mark_task_failed(
+                task_id,
+                "materials",
+                str(exc),
+                details={"local_ai_video_job_id": exc.task_id} if exc.task_id else None,
+            )
+            return None
         except muapi.MuAPIError as exc:
             # MuAPI tasks are billable after acceptance.  Preserve the remote
             # request ID on any ambiguous or post-completion failure so the
@@ -1166,6 +1184,7 @@ def generate_final_videos(
         )
     allocate_batch_materials = params.video_count > 1 and params.video_source in {
         "pexels", "pixabay", "coverr", "aigei", "local", "modelflare", "hiapi",
+        "nvidia_nim_video", "local_ai_video",
     }
     source_usage = {}
     material_selections = []
@@ -1173,7 +1192,9 @@ def generate_final_videos(
     source_groups = (
         _get_material_source_groups(task_id, downloaded_videos)
         if (allocate_batch_materials and params.match_materials_to_script
-            and params.video_source not in {"local", "modelflare", "hiapi"})
+            and params.video_source not in {
+                "local", "modelflare", "hiapi", "nvidia_nim_video", "local_ai_video",
+            })
         else {}
     )
     video_music_provider = _VIDEO_MUSIC_PROVIDERS.get(params.bgm_type)
@@ -1808,6 +1829,21 @@ def _run_pipeline(
             hiapi_video_settings = hiapi_video_settings or hiapi_video.video_settings()
             hiapi_video.validate_aspect(hiapi_video_settings.model, params.video_aspect)
         except hiapi_video.HiAPIVideoError as exc:
+            return _mark_task_failed(task_id, "preflight", str(exc))
+
+    if stop_at in {"materials", "video"} and params.video_source == "nvidia_nim_video":
+        try:
+            nim_settings = nvidia_nim_video.video_settings()
+            nvidia_nim_video.validate_aspect(nim_settings.model, params.video_aspect)
+        except nvidia_nim_video.NvidiaNimVideoError as exc:
+            return _mark_task_failed(task_id, "preflight", str(exc))
+
+    if stop_at in {"materials", "video"} and params.video_source == "local_ai_video":
+        try:
+            local_settings = local_ai_video.video_settings()
+            local_ai_video.validate_aspect(params.video_aspect)
+            local_ai_video.health_check(local_settings)
+        except local_ai_video.LocalAIVideoError as exc:
             return _mark_task_failed(task_id, "preflight", str(exc))
 
     if (

@@ -1,0 +1,12 @@
+# Local AI Video Sidecar dependencies (isolated from main MoneyPrinterTurbo env).
+# Install PyTorch matching your CUDA version first, e.g. for CUDA 12.4:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+pydantic>=2.9.0
+diffusers>=0.32.0
+transformers>=4.49.0
+accelerate>=1.2.0
+sentencepiece>=0.2.0
+imageio[ffmpeg]>=2.36.0
+# Note: `ffmpeg` and `ffprobe` must also be available on PATH for MP4 stream validation.

@@ -392,6 +392,23 @@ hiapi_video_model = "seedance-2.0-mini"
 hiapi_video_poll_interval = 5
 hiapi_video_run_timeout = 1800
 
+# NVIDIA NIM text-to-video (free API tier / self-hosted NIM container).
+# Video API key falls back to NVIDIA_NIM_VIDEO_API_KEY, nvidia_nim_api_key, or NVIDIA_API_KEY.
+nvidia_nim_video_api_key = ""
+nvidia_nim_video_base_url = ""
+nvidia_nim_video_model = "nvidia/cosmos-predict2-2b-text2world"
+nvidia_nim_video_poll_interval = 5
+nvidia_nim_video_run_timeout = 1800
+nvidia_nim_video_enrich_prompts = false
+
+# Local AI GPU text-to-video sidecar (Wan2.2 / LTX-Video via contrib/local-video-server).
+# Talks over HTTP only; start the sidecar before selecting video_source = "local_ai_video".
+local_ai_video_base_url = "http://127.0.0.1:8188"
+local_ai_video_model = "ltx-video"
+local_ai_video_poll_interval = 3
+local_ai_video_run_timeout = 1800
+local_ai_video_enrich_prompts = false
+
 # Jalapeno Cloud：活动页 https://www.jalapeno-cloud.ai/MoneyPrinterTurbo
 # 模型广场 https://www.jalapeno-cloud.ai/models
 jalapeno_api_key = ""
@@ -703,8 +720,17 @@ api_route_model_name = ""
 
 # Ollama. Leave base_url empty to use the environment-aware local default.
 # Set model_name to a model installed by `ollama pull` or shown by `ollama list`.
+# Suggested local models: "qwen3:8b", "gemma3:9b", "llama3.1:8b", "llama3.2:3b".
 ollama_base_url = ""
 ollama_model_name = ""
+
+# NVIDIA NIM (hosted or self-hosted OpenAI-compatible inference API).
+# Free API tier key: https://build.nvidia.com/settings/api-keys
+# Base URL defaults to "https://integrate.api.nvidia.com/v1" when left empty;
+# model_name defaults to "meta/llama-3.1-8b-instruct".
+nvidia_nim_api_key = ""
+nvidia_nim_base_url = ""
+nvidia_nim_model_name = ""
 
 # Claude Code (Claude Pro / Max / Team subscription).
 # Uses the locally installed, logged-in `claude` CLI in headless mode instead of

@@ -531,6 +531,19 @@
     "Open Storage Folder Short": "Aç",
     "Storage Folder Invalid": "Yazmaq mümkün olan qovluğun mütləq yolunu daxil edin.",
     "Storage Folder Open Failed": "Qovluğu açmaq mümkün olmadı.",
-    "Storage Folder Restart": "Yeni qovluqdan istifadə etmək üçün proqramı yenidən başladın. Mövcud fayllar əvvəlki qovluqda qalacaq."
+    "Storage Folder Restart": "Yeni qovluqdan istifadə etmək üçün proqramı yenidən başladın. Mövcud fayllar əvvəlki qovluqda qalacaq.",
+    "llm_provider_label.nvidia_nim": "NVIDIA NIM",
+    "Ollama Model Presets": "Model Presets (Suggested)",
+    "Ollama Model Preset Custom": "Keep custom / manually typed model",
+    "Ollama Model Presets Help": "Pick a tested local model to fill Model Name, or type any installed ollama list model below.",
+    "NVIDIA NIM AI Video": "NVIDIA NIM",
+    "NVIDIA NIM AI Video Help": "Generates short video clips using NVIDIA NIM hosted or self-hosted text-to-video endpoints (free API tier available, no local billing gate).",
+    "NVIDIA NIM Video API Key": "NVIDIA NIM Video API Key",
+    "NVIDIA NIM Video Key Help": "Leave blank to reuse NVIDIA_NIM_VIDEO_API_KEY, nvidia_nim_api_key, or NVIDIA_API_KEY.",
+    "Local AI (GPU)": "Local AI (GPU)",
+    "Local AI Video Help": "Generates video clips locally via your contrib/local-video-server HTTP sidecar (Wan2.2 / LTX-Video). No paid API key required.",
+    "Local AI Video Base URL Help": "URL of the local-video-server FastAPI sidecar (default http://127.0.0.1:8188).",
+    "AI Video Poll Interval Seconds": "Poll Interval (seconds)",
+    "AI Video Run Timeout Seconds": "Generation Timeout (seconds)"
   }
 }

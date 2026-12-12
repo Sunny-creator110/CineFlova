@@ -36,11 +36,13 @@ from app.services import (
     infistar_video,
     hiapi_video,
     jalapeno_video,
+    local_ai_video,
     material_cache,
     material_upload,
     metaso_minimax,
     modelflare_video,
     muapi,
+    nvidia_nim_video,
     ofox,
     task_artifacts,
     useapi,
@@ -1124,6 +1126,38 @@ def download_videos(
             error_type=modelflare_video.ModelflareVideoError, label="Modelflare",
             clip_speed=clip_speed,
         )
+    if source == "nvidia_nim_video":
+        settings = nvidia_nim_video.video_settings()
+        return _download_paid_content_on_demand(
+            task_id=task_id,
+            search_terms=search_terms,
+            video_aspect=video_aspect,
+            audio_duration=audio_duration,
+            max_clip_duration=max_clip_duration,
+            generate_video=partial(nvidia_nim_video.generate_video, settings=settings),
+            error_type=nvidia_nim_video.NvidiaNimVideoError,
+            label="NVIDIA NIM",
+            clip_speed=clip_speed,
+            progress_callback=progress_callback,
+        )
+    if source == "local_ai_video":
+        settings = local_ai_video.video_settings()
+        return _download_paid_content_on_demand(
+            task_id=task_id,
+            search_terms=search_terms,
+            video_aspect=video_aspect,
+            audio_duration=audio_duration,
+            max_clip_duration=max_clip_duration,
+            generate_video=partial(
+                local_ai_video.generate_video,
+                settings=settings,
+                duration_seconds=max_clip_duration,
+            ),
+            error_type=local_ai_video.LocalAIVideoError,
+            label="Local AI",
+            clip_speed=clip_speed,
+            progress_callback=progress_callback,
+        )
     # These generators already share exactly the same task-level contract.
     # Keep their distinct submission/poll/download implementations intact.
     on_demand = {
@@ -2175,7 +2209,7 @@ if __name__ == "__main__":
 
 def _download_paid_content_on_demand(
     *, task_id, search_terms, video_aspect, audio_duration, max_clip_duration,
-    generate_video, error_type, label, clip_speed=1.0,
+    generate_video, error_type, label, clip_speed=1.0, progress_callback=None,
 ):
     """逐段下单；素材够用即停止，未知状态或下载失败不继续购买下一段。"""
     try:
@@ -2210,6 +2244,8 @@ def _download_paid_content_on_demand(
             paths.append(item.url)
             sources.append(_material_source_record(item, item.url))
             covered += _first_clip_duration(item, clip_duration, speed)
+            if progress_callback is not None:
+                progress_callback(min(1.0, covered / required))
     finally:
         _persist_material_sources(task_id, sources)
     return paths

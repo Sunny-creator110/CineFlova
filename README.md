@@ -31,7 +31,8 @@ It provides a dark, studio-grade production workstation organized into four dedi
 ## Core Features
 
 - **Multiple Workflows**: Interactive WebUI (`webui/Main.py`), FastAPI service (`main.py`), and pure CLI mode (`cli.py`).
-- **Flexible LLM Support**: Compatible with Google Gemini, OpenAI, Anthropic Claude, DeepSeek, Moonshot/Kimi, Qwen, Groq, OpenRouter, Ollama, and other OpenAI-compatible endpoints.
+- **Flexible LLM Support**: Compatible with Google Gemini, OpenAI, Anthropic Claude, DeepSeek, Moonshot/Kimi, Qwen, Groq, OpenRouter, **NVIDIA NIM** (`nvidia_nim`), **Ollama** (`ollama` with JSON-mode term extraction and model presets such as `qwen3:8b`, `gemma3:9b`, `llama3.1:8b`, `llama3.2:3b`), and other OpenAI-compatible endpoints.
+- **AI Video, Image & Stock Footage**: Supports stock libraries (Pexels, Pixabay, Coverr, Aigei), commercial AI video/image providers, **NVIDIA NIM Text-to-Video** (`nvidia_nim_video`), and **Local AI (GPU)** (`local_ai_video`) via the standalone `contrib/local-video-server` HTTP sidecar (LTX-Video / Wan2.2).
 - **Voiceover & Music**: Built-in Edge TTS, Azure Speech, ElevenLabs, MiniMax, Fish Audio, Kokoro, Gemini TTS, custom audio upload, and preset/custom/AI background music.
 - **Subtitles**: Automatic timing from Edge TTS or local `faster-whisper` transcription, with sentence or word-level styling.
 - **Task Manager & Presets**: Track active renders, preview/download completed outputs, restore previous task parameters, and import/export settings presets or encrypted key backups.
@@ -119,6 +120,16 @@ API docs will be available at `http://127.0.0.1:8080/docs`.
 uv run python cli.py --help
 uv run python cli.py --video-subject "How AI is changing everyday life"
 ```
+
+### 6. Free & Local AI Mode (Ollama + NVIDIA NIM / Local GPU Sidecar)
+
+CineFlova also supports running script/keyword generation and AI video footage generation using free or self-hosted models:
+
+- **Local LLM via Ollama**: Set `llm_provider = "ollama"` and `ollama_model_name = "qwen3:8b"` (or select a preset in Settings -> LLM Provider). Keyword extraction automatically uses JSON mode with silent fallback for small local models.
+- **NVIDIA NIM (LLM & Video)**: Configure `nvidia_nim` / `nvidia_nim_video` in Settings or `config.toml` with a free-tier NVIDIA Build API key (`NVIDIA_API_KEY`).
+- **Local GPU Video Sidecar (`Wan2.2` / `LTX-Video`)**: Install and run [`contrib/local-video-server/`](contrib/local-video-server/README.md) in a separate CUDA virtual environment (so the main app never requires `torch` or `diffusers`), then select `video_source = "local_ai_video"`.
+
+See [docs/local-ai-setup.md](docs/local-ai-setup.md) for recommended GPU VRAM settings (`[whisper] device = "cpu"`, `compute_type = "int8"`, and `video_codec = "h264_nvenc"`).
 
 ---
 

@@ -964,6 +964,20 @@
     "Open Storage Folder Short": "打开",
     "Storage Folder Invalid": "请输入可写目录的绝对路径。",
     "Storage Folder Open Failed": "无法打开文件夹。",
-    "Storage Folder Restart": "重启后，新任务将使用新目录。已有文件保留在原目录。"
+    "Storage Folder Restart": "重启后，新任务将使用新目录。已有文件保留在原目录。",
+    "llm_provider_label.nvidia_nim": "NVIDIA NIM",
+    "Ollama Model Presets": "推荐模型预设",
+    "Ollama Model Preset Custom": "保持自定义 / 手动输入模型",
+    "Ollama Model Presets Help": "选择一个经过测试的本地模型快速填入模型名，也可直接在下方输入 ollama list 中的模型。",
+    "NVIDIA NIM AI Video": "NVIDIA NIM",
+    "NVIDIA NIM AI Video Help": "调用 NVIDIA NIM 托管或自建文生视频接口生成片段（提供免费额度，无付费确认弹窗）。",
+    "NVIDIA NIM Video API Key": "NVIDIA NIM 视频 API Key",
+    "NVIDIA NIM Video Key Help": "留空时依次复用 NVIDIA_NIM_VIDEO_API_KEY、nvidia_nim_api_key 或 NVIDIA_API_KEY。",
+    "Local AI (GPU)": "本地 AI（GPU）",
+    "Local AI Video Help": "通过本地 contrib/local-video-server HTTP 服务（Wan2.2 / LTX-Video）免费生成视频素材。",
+    "Local AI Video Base URL Help": "local-video-server FastAPI 服务地址（默认 http://127.0.0.1:8188）。",
+    "AI Video Poll Interval Seconds": "状态轮询间隔（秒）",
+    "AI Video Run Timeout Seconds": "单段生成超时（秒）",
+    "llm_provider_tips.nvidia_nim": "##### NVIDIA NIM 配置说明\n- **API Key**：在 [NVIDIA Build]({api_key_url}) 免费申请 API 密钥。\n- **Base Url**：默认 {default_base_url}\n- **Model Name**：默认 {default_model}，更多模型见 [NVIDIA NIM 模型目录]({model_docs_url})。"
   }
 }

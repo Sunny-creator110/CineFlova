@@ -64,3 +64,4 @@ moneyprinterturbo-keys.json
 *.mkv
 *.webm
 *.zip
+contrib/local-video-server/outputs/

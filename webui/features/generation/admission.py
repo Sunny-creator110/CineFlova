@@ -7,8 +7,8 @@ from app.providers.material import image
 from app.providers.material.common import normalize_api_keys
 from app.providers.material.registry import VIDEO_SOURCE_GROUPS
 from app.services import (
-    aigei, hiapi_video, infistar_video, jalapeno_video, loomloom, material_billing,
-    metaso_minimax, modelflare_video, muapi, ofox, useapi, volcengine_seedance, voice,
+    aigei, hiapi_video, infistar_video, jalapeno_video, local_ai_video, loomloom, material_billing,
+    metaso_minimax, modelflare_video, muapi, nvidia_nim_video, ofox, useapi, volcengine_seedance, voice,
 )
 from app.services import bgm as bgm_service, elevenlabs_music as elevenlabs_music_service, sonilo as sonilo_service
 from webui.features.audio import VOICE_MODE_TTS, VOICE_MODE_UPLOAD
@@ -141,6 +141,22 @@ def prepare_generation_inputs(
                     != hiapi_charge_scope(hiapi_video_settings, params)):
                 raise hiapi_video.HiAPIVideoError("Confirm HiAPI Charge Required")
         except hiapi_video.HiAPIVideoError as exc:
+            raise GenerationAdmissionError(tr(str(exc)))
+
+    if params.video_source == "nvidia_nim_video":
+        try:
+            snapshot = config.snapshot_config_with_pending(config.app)
+            nim_settings = nvidia_nim_video.video_settings(snapshot)
+            nvidia_nim_video.validate_aspect(nim_settings.model, params.video_aspect)
+        except nvidia_nim_video.NvidiaNimVideoError as exc:
+            raise GenerationAdmissionError(tr(str(exc)))
+
+    if params.video_source == "local_ai_video":
+        try:
+            snapshot = config.snapshot_config_with_pending(config.app)
+            local_ai_video.video_settings(snapshot)
+            local_ai_video.validate_aspect(params.video_aspect)
+        except local_ai_video.LocalAIVideoError as exc:
             raise GenerationAdmissionError(tr(str(exc)))
 
     modelflare_charge_signature = None

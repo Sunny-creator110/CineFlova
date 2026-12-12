@@ -531,6 +531,19 @@
     "Open Storage Folder Short": "Öffnen",
     "Storage Folder Invalid": "Geben Sie den absoluten Pfad zu einem beschreibbaren Ordner ein.",
     "Storage Folder Open Failed": "Der Ordner konnte nicht geöffnet werden.",
-    "Storage Folder Restart": "Starten Sie die App neu, um den neuen Ordner zu verwenden. Vorhandene Dateien bleiben im ursprünglichen Ordner."
+    "Storage Folder Restart": "Starten Sie die App neu, um den neuen Ordner zu verwenden. Vorhandene Dateien bleiben im ursprünglichen Ordner.",
+    "llm_provider_label.nvidia_nim": "NVIDIA NIM",
+    "Ollama Model Presets": "Modell-Voreinstellungen (Empfohlen)",
+    "Ollama Model Preset Custom": "Benutzerdefiniertes Modell beibehalten",
+    "Ollama Model Presets Help": "Wähle ein getestetes lokales Modell zum Ausfüllen oder gib unten ein beliebiges ollama list-Modell ein.",
+    "NVIDIA NIM AI Video": "NVIDIA NIM",
+    "NVIDIA NIM AI Video Help": "Erstellt Videoclips über gehostete oder selbst gehostete NVIDIA-NIM-Text-to-Video-Endpunkte.",
+    "NVIDIA NIM Video API Key": "NVIDIA NIM Video-API-Schlüssel",
+    "NVIDIA NIM Video Key Help": "Leer lassen, um NVIDIA_NIM_VIDEO_API_KEY, nvidia_nim_api_key oder NVIDIA_API_KEY wiederzuverwenden.",
+    "Local AI (GPU)": "Lokale KI (GPU)",
+    "Local AI Video Help": "Erstellt Videoclips lokal über den HTTP-Sidecar contrib/local-video-server (Wan2.2 / LTX-Video).",
+    "Local AI Video Base URL Help": "URL des FastAPI-Sidecars local-video-server (Standard http://127.0.0.1:8188).",
+    "AI Video Poll Interval Seconds": "Abfrageintervall (Sekunden)",
+    "AI Video Run Timeout Seconds": "Generierungs-Timeout (Sekunden)"
   }
 }

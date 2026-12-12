@@ -16,6 +16,7 @@ from app.providers.llm.definitions import (
     grok,
     minimax,
     mimo,
+    nvidia_nim,
     hiapi,
     apixo,
     apinebula,
@@ -83,6 +84,7 @@ _PROVIDER_ENTRIES = (
     (grok.PROVIDER, "official"),
     (minimax.PROVIDER, "official"),
     (mimo.PROVIDER, "official"),
+    (nvidia_nim.PROVIDER, "official"),
     # 聚合与统一接入平台
     (hiapi.PROVIDER, "gateway"),
     (apixo.PROVIDER, "gateway"),

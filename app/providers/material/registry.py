@@ -35,6 +35,8 @@ MATERIAL_PROVIDER_REGISTRY = (
     MaterialProviderSpec("wavespeed", "ai_video", "WaveSpeed", "wavespeed_api_keys"),
     MaterialProviderSpec("muapi", "ai_video", "MuAPI"),
     MaterialProviderSpec("useapi", "ai_video", "useapi.net AI Video", label_key="useapi.net AI Video"),
+    MaterialProviderSpec("nvidia_nim_video", "ai_video", "NVIDIA NIM", label_key="NVIDIA NIM AI Video"),
+    MaterialProviderSpec("local_ai_video", "ai_video", "Local AI (GPU)", label_key="Local AI (GPU)"),
     MaterialProviderSpec(
         "openai_image", "ai_image", "OpenAI-compatible Image API",
         label_key="OpenAI Compatible Text-to-Image",

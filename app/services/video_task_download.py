@@ -3,12 +3,98 @@
 import hashlib
 import math
 import tempfile
+from collections.abc import Mapping
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
 from app.services import generation_progress, material_upload
 
 MAX_DOWNLOAD_BYTES = 512 * 1024 * 1024
+DEFAULT_VIDEO_PROMPT_TEMPLATE = (
+    "Cinematic shot of {term}, dynamic camera movement, high detail, natural lighting"
+)
+
+
+def validate_http_base_url(base_url: str, *, error_cls: type[Exception], label: str) -> str:
+    """Ensure a configured service base URL is valid HTTP(S) without embedded credentials."""
+    try:
+        parts = urlsplit(base_url)
+        valid = (
+            parts.scheme in {"http", "https"}
+            and bool(parts.hostname)
+            and parts.username is None
+            and parts.password is None
+            and not (parts.query or parts.fragment)
+            and parts.port != 0
+        )
+    except ValueError:
+        valid = False
+    if not valid:
+        raise error_cls(f"{label} base_url must be a valid HTTP(S) URL")
+    return base_url.rstrip("/")
+
+
+def bounded_seconds(
+    values: Mapping, key: str, default: float, minimum: float, maximum: float
+) -> float:
+    """Parse a finite timeout/poll setting clamped to [minimum, maximum]."""
+    try:
+        seconds = float(values.get(key, default))
+    except (TypeError, ValueError, OverflowError):
+        return default
+    return min(max(seconds, minimum), maximum) if math.isfinite(seconds) else default
+
+
+def expand_video_prompt_with_llm(term: str, *, max_length: int = 4000, app_config=None) -> str:
+    """Optionally enrich a short search term via the configured LLM, falling back to ''."""
+    from app.services import llm
+
+    prompt = (
+        "Expand the short video scene keyword below into one vivid, concrete visual "
+        "description sentence suitable for a text-to-video AI model. Include subject, "
+        "action, camera motion, and lighting in <= 40 words. Return only the single "
+        "sentence with no quotes or markdown.\n\n"
+        f"Keyword: {term}"
+    )
+    try:
+        expanded = llm._generate_response(
+            prompt=prompt,
+            app_config=app_config,
+            request_timeout=20.0,
+            max_retries=1,
+        )
+    except Exception:
+        return ""
+    if not isinstance(expanded, str):
+        return ""
+    cleaned = expanded.strip().strip('"').strip("'")
+    if not cleaned or cleaned.startswith("Error: "):
+        return ""
+    return cleaned[:max_length]
+
+
+def prepare_video_prompt(
+    search_term: str,
+    *,
+    error_cls: type[Exception],
+    label: str,
+    max_length: int = 4000,
+    enrich: bool = False,
+    app_config=None,
+) -> str:
+    """Expand short search keywords into deterministic scene prompts for text-to-video."""
+    term = str(search_term or "").strip()
+    if not term or len(term) > max_length:
+        raise error_cls(f"{label} video prompt must contain 1–{max_length} characters")
+    if enrich:
+        enriched = expand_video_prompt_with_llm(
+            term, max_length=max_length, app_config=app_config
+        )
+        if enriched:
+            return enriched
+    if "cinematic shot of " in term.lower() or len(term.split()) > 10:
+        return term
+    return DEFAULT_VIDEO_PROMPT_TEMPLATE.format(term=term)[:max_length]
 
 
 def download_content(request, *, provider, task_id, url, headers, output_dir):

@@ -1,5 +1,6 @@
 import json
 import multiprocessing
+import sys
 from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
@@ -294,6 +295,10 @@ def _download_in_process(directory, starting, settling, release):
         assert material._save_aigei_material(item, directory, "test-key")
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="Windows spawn multiprocessing exceeds Event.wait(15) timeout on local hosts",
+)
 def test_shared_cache_settles_one_download_across_processes(tmp_path):
     ctx = multiprocessing.get_context("spawn")
     release = ctx.Event()

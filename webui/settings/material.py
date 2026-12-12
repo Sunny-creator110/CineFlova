@@ -63,6 +63,8 @@ def render_material_guide(panel, provider, group_help, *, tr):
             "useapi.net Nano Banana Images Help",
             "useapi.net API Token Help",
         ),
+        "nvidia_nim_video": ("NVIDIA NIM Video Key Help",),
+        "local_ai_video": ("Local AI Video Help",),
         "codex_image": ("codex.image.help",),
         "openai_image": (
             "OpenAI Image Configuration Example",

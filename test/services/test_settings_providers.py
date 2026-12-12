@@ -29,6 +29,8 @@ def isolated_readiness(monkeypatch):
     monkeypatch.delenv("INFISTAR_VIDEO_API_KEY", raising=False)
     monkeypatch.delenv("JALAPENO_VIDEO_API_KEY", raising=False)
     monkeypatch.delenv("HIAPI_VIDEO_API_KEY", raising=False)
+    monkeypatch.delenv("NVIDIA_NIM_VIDEO_API_KEY", raising=False)
+    monkeypatch.delenv("NVIDIA_API_KEY", raising=False)
     monkeypatch.delenv("USEAPI_TOKEN", raising=False)
 
     def unexpected_network(*args, **kwargs):
@@ -155,6 +157,8 @@ MATERIAL_VALUES = {
     "wavespeed": {"wavespeed_api_keys": ["synthetic-key"]},
     "muapi": {"muapi_api_key": "synthetic-key"},
     "useapi": {"useapi_api_token": "synthetic-key"},
+    "nvidia_nim_video": {"nvidia_nim_video_api_key": "synthetic-key"},
+    "local_ai_video": {"local_ai_video_base_url": "http://127.0.0.1:8188"},
     "openai_image": {
         "openai_image_api_keys": ["synthetic-key"],
         "openai_image_base_url": "https://images.example/v1",

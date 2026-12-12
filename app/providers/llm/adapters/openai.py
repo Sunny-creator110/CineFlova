@@ -19,10 +19,25 @@ from app.providers.llm.transport import close_transport, sdk_transport_options
 from app.utils.request_logging import trace_sdk_call
 
 
-def chat_completion(client, *, prompt, model_name, llm_provider, base_url) -> str:
+def chat_completion(
+    client,
+    *,
+    prompt,
+    model_name,
+    llm_provider,
+    base_url,
+    system_prompt: str | None = None,
+    response_format: dict | None = None,
+) -> str:
+    messages = []
+    if system_prompt:
+        messages.append({"role": "system", "content": system_prompt})
+    messages.append({"role": "user", "content": prompt})
+    request_kwargs = {"model": model_name, "messages": messages}
+    if response_format is not None:
+        request_kwargs["response_format"] = response_format
     response = trace_sdk_call(
-        llm_provider, base_url, client.chat.completions.create,
-        model=model_name, messages=[{"role": "user", "content": prompt}]
+        llm_provider, base_url, client.chat.completions.create, **request_kwargs
     )
     if response:
         if isinstance(response, ChatCompletion):
@@ -63,6 +78,7 @@ ADAPTERS = frozenset({
 def generate(
     *, adapter, prompt, model_name, llm_provider, api_key, base_url,
     api_version, extra_values, request_timeout, max_retries, credentials,
+    system_prompt: str | None = None, response_format: dict | None = None,
 ) -> str:
     sdk_client = None
     sdk_stream = None
@@ -222,6 +238,7 @@ def generate(
         return chat_completion(
             client, prompt=prompt, model_name=model_name,
             llm_provider=llm_provider, base_url=base_url,
+            system_prompt=system_prompt, response_format=response_format,
         )
     finally:
         close_transport(sdk_stream, sdk_client)
