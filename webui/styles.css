@@ -1934,6 +1934,9 @@ html, body, .stApp {
     border-color: rgba(166, 170, 169, 0.24) !important;
     border-radius: var(--mpt-radius-control) !important;
     color: var(--mpt-text-primary) !important;
+    transition: border-color 180ms var(--mpt-ease),
+        background-color 180ms var(--mpt-ease),
+        box-shadow 180ms var(--mpt-ease) !important;
 }
 
 .stApp .mpt-grouped-select select:hover:not(:disabled) {
