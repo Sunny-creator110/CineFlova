@@ -21,6 +21,8 @@ MINIMAX_TTS_MODELS = (
 # replaced by "s3-pro-free"; it stays accepted for existing configs.
 FISH_AUDIO_MODELS = ("s3-pro-free", "s3-pro", "s2.1-pro-free", "s2.1-pro", "s2-pro")
 FISH_AUDIO_DEFAULT_MODEL = "s3-pro-free"
+GNANI_TTS_DEFAULT_MODEL = "timbre-v3.0"
+GNANI_TTS_MODELS = ("timbre-v3.0", "timbre-v2.5")
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,6 +82,13 @@ TTS_PROVIDER_REGISTRY = (
         credential_fields=(("fish_audio", "api_key"),), credential_env="FISH_API_KEY",
         model_field=("fish_audio", "model"), default_model=FISH_AUDIO_DEFAULT_MODEL,
         model_choices=FISH_AUDIO_MODELS,
+    ),
+    TTSProviderSpec(
+        "gnani", "Gnani", "TTS Cloud Providers", "gnani",
+        credential_fields=(("gnani", "api_key"), ("app", "gnani_api_key")),
+        credential_env="GNANI_API_KEY",
+        model_field=("gnani", "model"), default_model=GNANI_TTS_DEFAULT_MODEL,
+        model_choices=GNANI_TTS_MODELS,
     ),
     TTSProviderSpec(
         "voxcpm", "VoxCPM", "TTS Cloud Providers", "voxcpm",

@@ -20,6 +20,7 @@ def runtime_config_sections():
         "siliconflow": config.siliconflow,
         "fish_audio": config.fish_audio,
         "voxcpm": config.voxcpm,
+        "gnani": config.gnani,
         "ui": config.ui,
     }
 

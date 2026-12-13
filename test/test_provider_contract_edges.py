@@ -25,6 +25,7 @@ TTS_SETTINGS = {
     "minimax-tts": {"minimax_tts": {"api_key": "fixture"}},
     "elevenlabs": {"elevenlabs": {"api_key": "fixture"}},
     "fish_audio": {"fish_audio": {"api_key": "fixture"}},
+    "gnani": {"gnani": {"api_key": "fixture"}},
     "voxcpm": {"voxcpm": {"api_key": "fixture", "model_id": "fixture-model"}},
     "chatterbox": {"chatterbox": {"base_url": "http://localhost:8000/v1"}},
     "kokoro": {"kokoro": {"base_url": "http://localhost:8880/v1"}},

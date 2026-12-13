@@ -86,6 +86,12 @@ def _describe_voice(provider, value, minimax_labels, minimax_types, gemini_style
         identity = value.removeprefix("voxcpm:")
         if identity:
             return VoiceOption(value, identity)
+    elif provider == "gnani" and value.startswith("gnani:"):
+        from app.providers.tts.gnani import describe_gnani_voice
+
+        label, gender, locale, _model, detail = describe_gnani_voice(value)
+        if label:
+            return VoiceOption(value, label, locale=locale, gender=gender, detail=detail)
     return VoiceOption(value, value)
 
 

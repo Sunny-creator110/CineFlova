@@ -17,7 +17,7 @@ from loguru import logger
 from moviepy.audio.io.AudioFileClip import AudioFileClip
 
 from app.config import config
-from app.providers.tts import azure, elevenlabs, fish_audio, gemini, mimo, minimax, self_hosted, siliconflow, voxcpm
+from app.providers.tts import azure, elevenlabs, fish_audio, gemini, gnani, mimo, minimax, self_hosted, siliconflow, voxcpm
 from app.providers.tts.audio import (
     ensure_file_path_exists,
     ensure_legacy_submaker_fields,
@@ -94,6 +94,10 @@ def is_fish_audio_voice(voice_name: str) -> bool:
 
 def is_voxcpm_voice(voice_name: str | None) -> bool:
     return qualified_provider_id(voice_name) == "voxcpm"
+
+
+def is_gnani_voice(voice_name: str | None) -> bool:
+    return qualified_provider_id(voice_name) == "gnani"
 
 
 def is_no_voice(voice_name: str | None) -> bool:
@@ -226,6 +230,7 @@ SYNTHESIZERS = {
     "minimax-tts": minimax.synthesize,
     "elevenlabs": elevenlabs.synthesize,
     "fish_audio": fish_audio.synthesize,
+    "gnani": gnani.synthesize,
     "voxcpm": voxcpm.synthesize,
     "chatterbox": self_hosted.synthesize_chatterbox,
     "kokoro": self_hosted.synthesize_kokoro,

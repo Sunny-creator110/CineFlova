@@ -1006,6 +1006,18 @@ api_key = ""
 model_id = ""
 voice_id = "default"
 
+[gnani]
+# Gnani Vachana TTS for Indian languages (https://docs.gnani.ai/api/TTS/tts-inference).
+# You can also set GNANI_API_KEY in .env or gnani_api_key / gnani_model /
+# gnani_language / gnani_voice in [app].
+api_key = ""
+# Supported models: "timbre-v3.0" (34 voices, all 10 Indian languages) or "timbre-v2.5" (42 voices).
+model = "timbre-v3.0"
+# Supported languages: "auto", "bn-IN", "hi-IN", "en-IN", "hi-en", "ta-IN",
+# "te-IN", "kn-IN", "ml-IN", "mr-IN", "pa-IN", "gu-IN".
+language = "auto"
+voice = "Shivani"
+
 # =============================================================================
 # WebUI Preferences / WebUI 偏好
 # =============================================================================
