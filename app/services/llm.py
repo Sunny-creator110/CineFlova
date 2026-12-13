@@ -721,6 +721,86 @@ def generate_terms(
     return search_terms
 
 
+def generate_image_prompts(
+    video_subject: str,
+    video_script: str,
+    max_scenes: int = 10,
+    app_config=None,
+) -> List[str]:
+    """Turn script narration segments into vivid, culturally faithful English scene prompts."""
+    from app.providers.material.free_image import segment_script_for_images
+
+    cap = max(1, min(int(max_scenes or 10), 12))
+    segments = segment_script_for_images(video_script or "", max_scenes=cap)
+    if not segments:
+        subject_clean = (video_subject or "").strip()
+        segments = [subject_clean] if subject_clean else []
+    if not segments:
+        return []
+
+    numbered = "\n".join(f"{idx}. {seg}" for idx, seg in enumerate(segments, 1))
+    prompt = f"""
+# Role: Visual Storyboard & AI Image Prompt Writer
+
+## Goal:
+Convert each of the {len(segments)} numbered narration segments below into one concrete English image generation prompt (exact same chronological order, returning a JSON array of {len(segments)} strings).
+
+## Rules:
+1. Return ONLY a raw JSON array of strings (no markdown, no explanation).
+2. Every prompt must be in English, 12 to 25 words long, describing concrete subjects, setting, lighting, and camera composition.
+3. Match the cultural and regional setting of the script faithfully — for Indian, Bengali, or Hindi topics, keep specific authentic details (e.g., "Bengali village, Durga Puja pandal, dhak drummers", terracotta temple, traditional saree/kurta, mustard fields, Kolkata street) instead of westernizing.
+4. Keep visual descriptions clean: never ask for on-image text, subtitles, logos, or watermarks.
+
+## Topic:
+{(video_subject or '').strip()}
+
+## Script Segments:
+{numbered}
+""".strip()
+
+    for attempt in range(_max_retries):
+        try:
+            with _json_answer():
+                raw = (
+                    _generate_response(prompt=prompt)
+                    if app_config is None
+                    else _generate_response(prompt=prompt, app_config=app_config)
+                )
+            if isinstance(raw, _LLMBillingFailure):
+                break
+            if isinstance(raw, str) and raw.startswith("Error: "):
+                raise ValueError(raw)
+            parsed = None
+            try:
+                parsed = json.loads(_strip_code_fence(raw))
+            except Exception:
+                parsed = _extract_embedded_json(raw, "[")
+            if isinstance(parsed, dict):
+                parsed = next(
+                    (
+                        v
+                        for v in parsed.values()
+                        if isinstance(v, list) and all(isinstance(x, str) for x in v)
+                    ),
+                    [],
+                )
+            if isinstance(parsed, list) and all(isinstance(x, str) for x in parsed):
+                cleaned_prompts = [x.strip() for x in parsed if x.strip()][:cap]
+                if cleaned_prompts:
+                    return cleaned_prompts
+        except Exception as exc:
+            logger.warning(f"failed to generate image prompts (attempt {attempt + 1}): {exc}")
+
+    fallback = []
+    subject_hint = (video_subject or "").strip()
+    for seg in segments[:cap]:
+        if re.search(r"[\u0980-\u09ff\u0900-\u097f]", seg) and subject_hint:
+            fallback.append(f"{subject_hint}, Indian cultural scene")
+        else:
+            fallback.append(seg)
+    return fallback
+
+
 # =============================================================================
 # Social publishing metadata
 #

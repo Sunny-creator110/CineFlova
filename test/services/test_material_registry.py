@@ -25,10 +25,13 @@ def test_registry_preserves_existing_sources_and_ui_order():
             "infistar", "modelflare", "hiapi", "jalapeno", "wavespeed", "muapi", "useapi",
             "nvidia_nim_video", "local_ai_video",
         ),
-        "ai_image": ("openai_image", "codex_image", "useapi_image"),
+        "ai_image": (
+            "openai_image", "codex_image", "useapi_image",
+            "cloudflare_image", "pollinations_image",
+        ),
         "local": ("local",),
     }
-    assert len(MATERIAL_PROVIDER_REGISTRY) == len(MATERIAL_PROVIDERS) == 21
+    assert len(MATERIAL_PROVIDER_REGISTRY) == len(MATERIAL_PROVIDERS) == 23
     assert SUPPORTED_VIDEO_SOURCES == set(MATERIAL_PROVIDERS)
     assert set(CLI_VIDEO_SOURCES) == SUPPORTED_VIDEO_SOURCES - {"loomloom"}
     assert MATERIAL_DOWNLOAD_SOURCES == SUPPORTED_VIDEO_SOURCES - {"local", "loomloom"}
@@ -76,6 +79,8 @@ DOWNLOAD_HANDLERS = {
     "openai_image": "_download_videos_openai_image_on_demand",
     "codex_image": "_download_videos_openai_image_on_demand",
     "useapi_image": "_download_videos_openai_image_on_demand",
+    "cloudflare_image": "_download_videos_openai_image_on_demand",
+    "pollinations_image": "_download_videos_openai_image_on_demand",
 }
 
 
@@ -118,11 +123,15 @@ def test_registered_material_source_dispatches_only_to_its_handler(source):
     assert handler.call_args.kwargs["search_terms"] == ["coffee"]
     if source in {"volcengine_seedance", "jalapeno"}:
         assert handler.call_args.kwargs["source"] == source
-    if source in {"codex_image", "useapi_image"}:
+    if source in {"codex_image", "useapi_image", "cloudflare_image", "pollinations_image"}:
         assert handler.call_args.kwargs["provider"] == source
-        assert handler.call_args.kwargs["image_generator"] is getattr(
-            material.image, "generate_images_codex" if source == "codex_image" else "generate_images_useapi"
-        )
+        expected_fn = {
+            "codex_image": material.image.generate_images_codex,
+            "useapi_image": material.image.generate_images_useapi,
+            "cloudflare_image": material.free_image.generate_images_cloudflare,
+            "pollinations_image": material.free_image.generate_images_pollinations,
+        }[source]
+        assert handler.call_args.kwargs["image_generator"] is expected_fn
     if source in {"infistar", "modelflare", "hiapi", "nvidia_nim_video", "local_ai_video"}:
         module = getattr(material, source if source.endswith("_video") else f"{source}_video")
         generator = handler.call_args.kwargs["generate_video"]

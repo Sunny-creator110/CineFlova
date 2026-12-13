@@ -43,6 +43,14 @@ MATERIAL_PROVIDER_REGISTRY = (
     ),
     MaterialProviderSpec("codex_image", "ai_image", "OpenAI Codex Images", label_key="codex.image.label"),
     MaterialProviderSpec("useapi_image", "ai_image", "useapi.net AI Image", label_key="useapi.net AI Image"),
+    MaterialProviderSpec(
+        "cloudflare_image", "ai_image", "Cloudflare Workers AI (free)",
+        label_key="Cloudflare Workers AI (free)",
+    ),
+    MaterialProviderSpec(
+        "pollinations_image", "ai_image", "Pollinations (no key)",
+        label_key="Pollinations (no key)",
+    ),
     MaterialProviderSpec("local", "local", "Local Files", label_key="Local file"),
 )
 

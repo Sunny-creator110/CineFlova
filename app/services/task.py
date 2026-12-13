@@ -496,6 +496,15 @@ def generate_terms(task_id, params, video_script):
     logger.info("\n\n## generating video terms")
     video_terms = params.video_terms
     if not video_terms:
+        if params.video_source in {"cloudflare_image", "pollinations_image"}:
+            from app.providers.material import free_image
+
+            video_terms = llm.generate_image_prompts(
+                video_subject=params.video_subject,
+                video_script=utils.remove_pause_tags(video_script),
+                max_scenes=free_image.MAX_FREE_IMAGES_PER_VIDEO,
+            )
+            return video_terms or None
         # 开启素材按文案顺序匹配后，关键词本身也必须按脚本叙事顺序生成；
         # 否则后续即使顺序下载和顺序拼接，也只能复用一组全局主题词，
         # 无法改善“后面内容的画面提前出现”的问题。
@@ -508,7 +517,10 @@ def generate_terms(task_id, params, video_script):
     else:
         # Delimiter-only input must not reach paid reranking or material search.
         if isinstance(video_terms, str):
-            video_terms = utils.split_comma_separated_terms(video_terms)
+            if params.video_source in {"cloudflare_image", "pollinations_image"} and "\n" in video_terms:
+                video_terms = [line.strip() for line in video_terms.splitlines() if line.strip()]
+            else:
+                video_terms = utils.split_comma_separated_terms(video_terms)
         elif isinstance(video_terms, list):
             video_terms = [term.strip() for term in video_terms]
             video_terms = [term for term in video_terms if term]

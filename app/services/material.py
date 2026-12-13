@@ -19,7 +19,7 @@ from moviepy.video.io.VideoFileClip import VideoFileClip
 
 from app.config import config
 from app.models.schema import ImageMotion, MaterialInfo, VideoAspect, VideoConcatMode
-from app.providers.material import coverr, image, pexels, pixabay, wavespeed
+from app.providers.material import coverr, free_image, image, pexels, pixabay, wavespeed
 from app.providers.material.common import (
     _creator_info,
     _filter_materials_by_aspect,
@@ -1191,11 +1191,12 @@ def download_videos(
             source=source,
             endpoint_snapshot=jalapeno_video_endpoint,
         )
-    if source in {"openai_image", "codex_image", "useapi_image"}:
+    if source in {"openai_image", "codex_image", "useapi_image", "cloudflare_image", "pollinations_image"}:
         # 与 WaveSpeed 相同的按需付费语义：文生图按张计费，逐段生成、凑够
         # 所需时长立即停止。生成结果是一次性的本地图片文件，也不参与 24
         # 小时搜索缓存——缓存会让不同任务反复拿到同一张图。
         image_options = {}
+        effective_terms = search_terms
         if source == "codex_image":
             image_options = {
                 "image_generator": image.generate_images_codex,
@@ -1207,9 +1208,21 @@ def download_videos(
                 "image_generator": image.generate_images_useapi,
                 "provider": source,
             }
+        elif source == "cloudflare_image":
+            image_options = {
+                "image_generator": free_image.generate_images_cloudflare,
+                "provider": source,
+            }
+            effective_terms = list(search_terms)[: free_image.MAX_FREE_IMAGES_PER_VIDEO]
+        elif source == "pollinations_image":
+            image_options = {
+                "image_generator": free_image.generate_images_pollinations,
+                "provider": source,
+            }
+            effective_terms = list(search_terms)[: free_image.MAX_FREE_IMAGES_PER_VIDEO]
         return _download_videos_openai_image_on_demand(
             task_id=task_id,
-            search_terms=search_terms,
+            search_terms=effective_terms,
             video_aspect=video_aspect,
             audio_duration=audio_duration,
             max_clip_duration=max_clip_duration,
