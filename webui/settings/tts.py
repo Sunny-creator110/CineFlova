@@ -6,7 +6,7 @@ import streamlit as st
 from loguru import logger
 
 from app.config import config
-from app.providers.tts import minimax, voxcpm
+from app.providers.tts import gnani, minimax, voxcpm
 from app.providers.tts.registry import (
     DEFAULT_CHATTERBOX_MODEL,
     DEFAULT_KOKORO_MODEL,
@@ -311,6 +311,33 @@ def _render_tts_provider_form(provider, *, tr):
     elif provider == "fish_audio":
         _render_tts_text_field("fish_audio", "api_key", "Fish Audio API Key", "fish_audio_api_key_input", tr=tr, password=True)
         _render_provider_model_choice("fish_audio", "Fish Audio Model", "fish_audio_model_select", tr=tr)
+    elif provider == "gnani":
+        _render_tts_text_field("gnani", "api_key", "Gnani API Key", "gnani_api_key_input", tr=tr, password=True)
+        _render_provider_model_choice("gnani", "Gnani Model", "gnani_model_select", tr=tr)
+        _render_tts_model_choice(
+            "gnani",
+            "language",
+            "Gnani Language",
+            "gnani_language_select",
+            gnani.GNANI_SUPPORTED_LANGUAGES,
+            gnani.GNANI_DEFAULT_LANGUAGE,
+            tr=tr,
+        )
+        active_gnani_model = gnani.get_gnani_model()
+        gnani_voice_options = list(
+            gnani.GNANI_TIMBRE_V2_5_VOICES
+            if active_gnani_model == "timbre-v2.5"
+            else gnani.GNANI_TIMBRE_V3_VOICES
+        )
+        _render_tts_model_choice(
+            "gnani",
+            "voice",
+            "Gnani Default Voice",
+            "gnani_voice_select",
+            gnani_voice_options,
+            gnani.get_gnani_default_voice(),
+            tr=tr,
+        )
     elif provider == "voxcpm":
         _sync_voxcpm_api_key_input()
         st.text_input(tr("VoxCPM API Key"), type="password", key="voxcpm_api_key_input",
@@ -370,6 +397,19 @@ def initialize_active_tts_defaults(provider):
         settings = config.snapshot_config_with_pending(getattr(config, section))
         if settings.get(field) not in options:
             _set_runtime_config(section, field, default)
+
+    if provider == "gnani":
+        gnani_settings = config.snapshot_config_with_pending(config.gnani)
+        if gnani_settings.get("language") not in gnani.GNANI_SUPPORTED_LANGUAGES:
+            _set_runtime_config("gnani", "language", gnani.GNANI_DEFAULT_LANGUAGE)
+        valid_voices = (
+            gnani.GNANI_TIMBRE_V2_5_VOICES
+            if gnani.get_gnani_model(gnani_section=gnani_settings) == "timbre-v2.5"
+            else gnani.GNANI_TIMBRE_V3_VOICES
+        )
+        if gnani_settings.get("voice") not in valid_voices:
+            _set_runtime_config("gnani", "voice", gnani.get_gnani_default_voice(gnani_section=gnani_settings))
+        return
 
     # Older minimal config.toml files may omit local service fields. Match
     # the former main-panel defaults only when a provider is actually used.

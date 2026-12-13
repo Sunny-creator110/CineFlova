@@ -6,7 +6,7 @@ import streamlit as st
 from loguru import logger
 
 from app.config import config
-from app.providers.tts import azure, elevenlabs, fish_audio, gemini, mimo, self_hosted, siliconflow, voxcpm
+from app.providers.tts import azure, elevenlabs, fish_audio, gemini, gnani, mimo, self_hosted, siliconflow, voxcpm
 from app.providers.tts.registry import (
     TTS_MODEL_CHOICES, TTS_PROVIDERS, TTS_PROVIDER_GROUPS, TTS_PROVIDER_LABELS,
     configured_tts_providers, effective_tts_model_choices, resolve_fallback_credential,
@@ -146,6 +146,7 @@ def render_audio_settings(panel, params, *, tr, locales, open_tts_settings, sync
                 "mimo-tts": mimo.get_mimo_voices,
                 "chatterbox": self_hosted.get_chatterbox_voices,
                 "fish_audio": fish_audio.get_fish_audio_voices,
+                "gnani": gnani.get_gnani_voices,
                 "voxcpm": voxcpm.get_voxcpm_voices,
             }
             if not tts_mode_enabled:
@@ -306,6 +307,8 @@ def render_audio_settings(panel, params, *, tr, locales, open_tts_settings, sync
                     )
                 _set_runtime_config("ui", "voice_volume", params.voice_volume)
                 _set_runtime_config("ui", "voice_rate", params.voice_rate)
+                if selected_tts_server == "gnani":
+                    st.caption(tr("Gnani Speed And Language Hint"))
 
                 # 试听必须位于音量和语速控件之后，确保调用使用当前控件值。
                 render_voice_preview(

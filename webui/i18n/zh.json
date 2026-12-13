@@ -978,6 +978,23 @@
     "Local AI Video Base URL Help": "local-video-server FastAPI 服务地址（默认 http://127.0.0.1:8188）。",
     "AI Video Poll Interval Seconds": "状态轮询间隔（秒）",
     "AI Video Run Timeout Seconds": "单段生成超时（秒）",
+    "Gnani API Key": "Gnani API Key ([Gnani Vachana 文档](https://docs.gnani.ai/api/TTS/tts-inference))",
+    "Gnani Model": "Gnani 语音模型",
+    "Gnani Language": "Gnani 语音语言",
+    "Gnani Default Voice": "默认音色（随所选模型变化）",
+    "Gnani Speed And Language Hint": "Gnani 支持印地语、孟加拉语等 10 种印度语言（不支持奥里亚语）。Timbre v3.0 语速支持 0.8×/1.0×/1.2×，v2.5 限制为 0.85×–1.15×。",
+    "Voice Locale bn-IN": "孟加拉语（印度）",
+    "Voice Locale hi-IN": "印地语（印度）",
+    "Voice Locale en-IN": "英语（印度）",
+    "Voice Locale hi-en": "印英混合",
+    "Voice Locale ta-IN": "泰米尔语（印度）",
+    "Voice Locale te-IN": "泰卢固语（印度）",
+    "Voice Locale kn-IN": "卡纳达语（印度）",
+    "Voice Locale ml-IN": "马拉雅拉姆语（印度）",
+    "Voice Locale mr-IN": "马拉地语（印度）",
+    "Voice Locale pa-IN": "旁遮普语（印度）",
+    "Voice Locale gu-IN": "古吉拉特语（印度）",
+    "tts_provider_tips.gnani": "##### Gnani Vachana TTS 配置说明\n- **API Key**：填入 Gnani Vachana 控制台获取的 `X-API-Key-ID`（也可通过环境变量 `GNANI_API_KEY` 提供），详见 [Gnani TTS 文档](https://docs.gnani.ai/api/TTS/tts-inference)。\n- **模型选择**：`timbre-v3.0`（34 个音色均支持全部 10 种印度语言，语速 `0.8` / `1.0` / `1.2`）或 `timbre-v2.5`（42 个音色，语速 `0.85`–`1.15`）；两个模型的音色不可混用。\n- **长文本处理**：自动按句切分为不超过 2,048 字符的片段串行合成，并在触发 `429`/`503` 时退避重试。",
     "llm_provider_tips.nvidia_nim": "##### NVIDIA NIM 配置说明\n- **API Key**：在 [NVIDIA Build]({api_key_url}) 免费申请 API 密钥。\n- **Base Url**：默认 {default_base_url}\n- **Model Name**：默认 {default_model}，更多模型见 [NVIDIA NIM 模型目录]({model_docs_url})。"
   }
 }

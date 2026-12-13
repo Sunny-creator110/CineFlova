@@ -978,6 +978,23 @@
     "Local AI Video Base URL Help": "URL of the local-video-server FastAPI sidecar (default http://127.0.0.1:8188).",
     "AI Video Poll Interval Seconds": "Poll Interval (seconds)",
     "AI Video Run Timeout Seconds": "Generation Timeout (seconds)",
+    "Gnani API Key": "Gnani API Key ([Gnani Vachana Docs](https://docs.gnani.ai/api/TTS/tts-inference))",
+    "Gnani Model": "Gnani TTS Model",
+    "Gnani Language": "Gnani Speech Language",
+    "Gnani Default Voice": "Default Voice (for selected model)",
+    "Gnani Speed And Language Hint": "Gnani supports Indian languages (no Odia). Speed maps to 0.8×/1.0×/1.2× on Timbre v3.0 or clamps to 0.85×–1.15× on Timbre v2.5.",
+    "Voice Locale bn-IN": "Bengali (India)",
+    "Voice Locale hi-IN": "Hindi (India)",
+    "Voice Locale en-IN": "English (India)",
+    "Voice Locale hi-en": "Hinglish (India)",
+    "Voice Locale ta-IN": "Tamil (India)",
+    "Voice Locale te-IN": "Telugu (India)",
+    "Voice Locale kn-IN": "Kannada (India)",
+    "Voice Locale ml-IN": "Malayalam (India)",
+    "Voice Locale mr-IN": "Marathi (India)",
+    "Voice Locale pa-IN": "Punjabi (India)",
+    "Voice Locale gu-IN": "Gujarati (India)",
+    "tts_provider_tips.gnani": "##### Gnani Vachana TTS Configuration\n- **API Key**: Set your `X-API-Key-ID` key from the Gnani Vachana console (or `GNANI_API_KEY` env var). See [Gnani TTS Docs](https://docs.gnani.ai/api/TTS/tts-inference).\n- **Model**: `timbre-v3.0` (34 voices, every voice speaks all 10 languages, speeds `0.8` / `1.0` / `1.2`) or `timbre-v2.5` (42 voices with recommended per-voice languages, speeds `0.85`–`1.15`). Voices are model-specific.\n- **Languages**: Supports `auto`, `bn-IN`, `hi-IN`, `en-IN`, `hi-en`, `ta-IN`, `te-IN`, `kn-IN`, `ml-IN`, `mr-IN`, `pa-IN`, `gu-IN` (Odia is not supported).\n- **Long Scripts**: Automatically split into sentence chunks under 2,048 characters and synthesized sequentially with `429`/`503` backoff.",
     "llm_provider_tips.nvidia_nim": "##### NVIDIA NIM Configuration\n- **API Key**: Get a free-tier API key at [NVIDIA Build]({api_key_url}).\n- **Base Url**: Defaults to {default_base_url}\n- **Model Name**: Defaults to {default_model}. See [NVIDIA NIM models]({model_docs_url})."
   }
 }

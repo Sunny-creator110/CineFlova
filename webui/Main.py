@@ -332,6 +332,7 @@ def _render_top_bar():
 
 
 support_locales = [
+    "bn-IN",
     "ca-ES",
     "zh-CN",
     "zh-HK",
@@ -340,6 +341,7 @@ support_locales = [
     "en-US",
     "es-ES",
     "fr-FR",
+    "hi-IN",
     "id-ID",
     "it-IT",
     "ru-RU",
@@ -605,6 +607,17 @@ def _render_script_settings(panel, params):
             )
             params.video_language = selected_language_code
             _set_runtime_config("ui", "video_language", params.video_language)
+            auto_gnani_lang = st.session_state.get("_auto_synced_gnani_language")
+            current_gnani_lang = str(
+                config.snapshot_config_with_pending(config.gnani).get("language") or "auto"
+            ).strip()
+            if params.video_language in {"bn-IN", "hi-IN"}:
+                if current_gnani_lang in {"", "auto", auto_gnani_lang}:
+                    _set_runtime_config("gnani", "language", params.video_language)
+                    st.session_state["_auto_synced_gnani_language"] = params.video_language
+            elif auto_gnani_lang and current_gnani_lang == auto_gnani_lang:
+                _set_runtime_config("gnani", "language", "auto")
+                st.session_state.pop("_auto_synced_gnani_language", None)
 
             # 使用带 key 的局部容器限定折叠入口样式，保持 expander 的原生交互，
             # 同时避免样式误伤页面顶部的“基础设置”等其他折叠区域。

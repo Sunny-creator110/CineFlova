@@ -10,7 +10,7 @@ import streamlit as st
 from loguru import logger
 
 from app.config import config
-from app.providers.tts import fish_audio, minimax
+from app.providers.tts import fish_audio, gnani, minimax
 from app.services import voice
 from app.utils import utils
 from webui.core.settings import credential_signature
@@ -74,6 +74,19 @@ def get_voice_preview_sample(voice_name: str, *, locales, tr) -> str:
             sample = locales.get(code, {}).get("Translation", {}).get("Voice Example")
             if sample:
                 return sample
+    if voice.is_gnani_voice(voice_name):
+        configured_lang = gnani.get_gnani_language()
+        script_lang = str(st.session_state.get("script_language_select", "") or "").strip()
+        _, _, recommended_lang, _, _ = gnani.describe_gnani_voice(voice_name)
+        effective_lang = (
+            configured_lang
+            if configured_lang and configured_lang != "auto"
+            else (script_lang or recommended_lang)
+        )
+        if effective_lang == "bn-IN":
+            return "নমস্কার, এটি একটি বাংলা ভয়েস প্রিভিউ নমুনা।"
+        if effective_lang in {"hi-IN", "hi-en"}:
+            return "नमस्ते, यह हिंदी आवाज का एक छोटा पूर्वावलोकन है।"
     return tr("Voice Example")
 
 
@@ -133,6 +146,13 @@ def get_voice_preview_provider_signature(tts_server: str) -> dict:
         return {
             "model_id": config.fish_audio.get("model", ""),
             "credential": credential_signature(fish_audio.get_fish_audio_api_key()),
+        }
+    if tts_server == "gnani":
+        return {
+            "model": gnani.get_gnani_model(),
+            "language": gnani.get_gnani_language(),
+            "voice": gnani.get_gnani_default_voice(),
+            "credential": credential_signature(gnani.get_gnani_api_key()),
         }
     if tts_server == "minimax-tts":
         return {

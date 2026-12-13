@@ -388,6 +388,22 @@ ENGLISH_FALLBACK_KEYS = frozenset(
         "VoxCPM Prompt Pair Required",
         "VoxCPM Prompt Invalid",
         "None (Animation)",
+        "Gnani API Key",
+        "Gnani Model",
+        "Gnani Language",
+        "Gnani Default Voice",
+        "Gnani Speed And Language Hint",
+        "Voice Locale bn-IN",
+        "Voice Locale hi-IN",
+        "Voice Locale en-IN",
+        "Voice Locale hi-en",
+        "Voice Locale ta-IN",
+        "Voice Locale te-IN",
+        "Voice Locale kn-IN",
+        "Voice Locale ml-IN",
+        "Voice Locale mr-IN",
+        "Voice Locale pa-IN",
+        "Voice Locale gu-IN",
     }
 )
 FORMAT_PLACEHOLDER_PATTERN = re.compile(r"(?<!\{)\{([a-zA-Z_][a-zA-Z0-9_]*)\}(?!\})")
