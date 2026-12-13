@@ -65,6 +65,12 @@ class ImageMotion(str, Enum):
     zoom = "zoom"
 
 
+class ImageStyle(str, Enum):
+    realistic = "realistic"
+    cartoon = "cartoon"
+    storybook_painting = "storybook_painting"
+
+
 SubtitleDisplayMode = Literal["sentence", "word_by_word"]
 SubtitleAnimation = Literal["none", "pop_spring"]
 _SUBTITLE_DISPLAY_MODES = ("sentence", "word_by_word")
@@ -122,6 +128,7 @@ class VideoParams(BaseModel):
     video_aspect: Optional[VideoAspect] = VideoAspect.portrait
     video_fit_mode: VideoFitMode = VideoFitMode.cover
     image_motion: ImageMotion = ImageMotion.zoom
+    image_style: ImageStyle = ImageStyle.realistic
     video_concat_mode: Optional[VideoConcatMode] = VideoConcatMode.random
     video_transition_mode: Optional[VideoTransitionMode] = None
     video_clip_duration: int = Field(default=5, ge=1)

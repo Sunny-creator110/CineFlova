@@ -11,9 +11,9 @@ import pytest
 import requests
 
 from app.config import config
-from app.models.schema import MaterialInfo, VideoAspect
+from app.models.schema import ImageStyle, MaterialInfo, VideoAspect, VideoParams
 from app.providers.material import free_image
-from app.services import llm, material
+from app.services import llm, material, state as sm, version_checker
 
 
 def _png_bytes(width: int = 512, height: int = 512, color: str = "orange") -> bytes:
@@ -193,8 +193,8 @@ def test_material_download_caps_free_ai_images_and_preserves_coverr(tmp_path):
     terms = [f"scene {i}" for i in range(18)]
     generated_calls = []
 
-    def fake_cf(search_term, minimum_duration, video_aspect, save_dir):
-        generated_calls.append(search_term)
+    def fake_cf(search_term, minimum_duration, video_aspect, save_dir, image_style=ImageStyle.realistic):
+        generated_calls.append((search_term, image_style))
         p = tmp_path / f"{len(generated_calls)}.png"
         p.write_bytes(_png_bytes(576, 1024))
         return [MaterialInfo(provider="cloudflare_image", url=str(p), duration=minimum_duration)]
@@ -212,7 +212,92 @@ def test_material_download_caps_free_ai_images_and_preserves_coverr(tmp_path):
             video_aspect=VideoAspect.portrait,
             audio_duration=60.0,
             max_clip_duration=3,
+            image_style=ImageStyle.cartoon,
         )
 
     assert len(generated_calls) == free_image.MAX_FREE_IMAGES_PER_VIDEO == 10
+    assert all(style == ImageStyle.cartoon for _, style in generated_calls)
     assert len(clips) == 10
+
+
+def test_image_style_presets_append_consistent_fixed_english_phrases():
+    default_params = VideoParams(video_subject="durga puja")
+    assert default_params.image_style == ImageStyle.realistic
+
+    for style in (ImageStyle.realistic, ImageStyle.cartoon, ImageStyle.storybook_painting):
+        p1 = free_image.build_consistent_image_prompt(
+            "Bengali village courtyard at sunrise",
+            VideoAspect.portrait,
+            image_style=style,
+        )
+        p2 = free_image.build_consistent_image_prompt(
+            "Festival pandal lanterns at dusk",
+            VideoAspect.portrait,
+            image_style=style,
+        )
+        expected_phrase = free_image.IMAGE_STYLE_PRESETS[style.value]
+        assert expected_phrase in p1
+        assert expected_phrase in p2
+
+    assert free_image.IMAGE_STYLE_PRESETS["cartoon"] != free_image.IMAGE_STYLE_PRESETS["realistic"]
+    assert free_image.IMAGE_STYLE_PRESETS["storybook_painting"] != free_image.IMAGE_STYLE_PRESETS["cartoon"]
+
+
+def test_webui_image_style_dropdown_persists_and_restores(tmp_path):
+    from streamlit.testing.v1 import AppTest
+
+    webui_main = Path(__file__).resolve().parents[2] / "webui" / "Main.py"
+
+    def _select(app, key):
+        return next(v for v in app.selectbox if v.key == key or str(v.key).startswith(key + "_"))
+
+    with (
+        patch.object(
+            config,
+            "app",
+            {
+                "video_source": "pollinations_image",
+                "llm_provider": "gemini",
+                "video_language": "en-US",
+            },
+        ),
+        patch.object(config, "ui", {"language": "en", "voice_mode": "none"}),
+        patch.object(config, "try_save_config", return_value=True),
+        patch.object(sm.state, "get_all_tasks", return_value=([], 0)),
+        patch.object(
+            version_checker,
+            "poll_available_update",
+            return_value=version_checker.UpdateCheckSnapshot(complete=True),
+        ),
+        patch("app.utils.utils.task_dir", return_value=str(tmp_path)),
+    ):
+        app = AppTest.from_file(str(webui_main), default_timeout=60)
+        app.session_state["ui_language"] = "en"
+        app.run()
+        assert not app.exception
+
+        style_widget = _select(app, "image_style_select")
+        assert style_widget.label == "Image Style"
+        assert style_widget.value == "realistic"
+        assert style_widget.options == ["Realistic", "Cartoon", "Storybook Painting"]
+
+        style_widget.select("cartoon").run()
+        assert not app.exception
+        assert config.ui["image_style"] == "cartoon"
+
+        # Hidden for non-free-AI-image stock sources.
+        app.session_state["video_source_select_en"] = "pexels"
+        app.run()
+        assert not app.exception
+        assert not any(str(v.key).startswith("image_style_select") for v in app.selectbox)
+
+        # Restores onto Cloudflare Workers AI too, including Storybook Painting.
+        restored = VideoParams(
+            video_subject="story",
+            video_source="cloudflare_image",
+            image_style="storybook_painting",
+        ).model_dump(mode="json")
+        app.session_state["task_restore_payload"] = {"params": restored, "task_id": "style-test"}
+        app.run()
+        assert not app.exception
+        assert _select(app, "image_style_select").value == "storybook_painting"

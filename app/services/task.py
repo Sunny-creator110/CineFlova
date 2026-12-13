@@ -17,7 +17,7 @@ from loguru import logger
 
 from app.config import config
 from app.models import const
-from app.models.schema import VideoConcatMode, VideoParams
+from app.models.schema import ImageStyle, VideoConcatMode, VideoParams
 from app.providers.material import image, wavespeed
 from app.providers.material.common import normalize_api_keys
 from app.providers.material.registry import SUPPORTED_VIDEO_SOURCES
@@ -963,6 +963,7 @@ def get_video_materials(
                 clip_speed=params.video_clip_speed,
                 match_script_order=params.match_materials_to_script,
                 image_motion=params.image_motion,
+                image_style=getattr(params, "image_style", ImageStyle.realistic),
                 # 素材阶段占用 40%~50%：每下完一个文件推进一次，慢速网络下
                 # 进度条不再长时间停在 40%。
                 progress_callback=_stage_progress_reporter(task_id, 40, 50),

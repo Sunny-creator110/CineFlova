@@ -5,7 +5,7 @@ import os
 import streamlit as st
 from loguru import logger
 
-from app.models.schema import ImageMotion, VideoAspect, VideoFitMode, VideoTransitionMode
+from app.models.schema import ImageMotion, ImageStyle, VideoAspect, VideoFitMode, VideoTransitionMode
 from app.providers.tts.registry import TTS_PROVIDERS
 from app.services import llm, voice
 from app.utils import utils
@@ -79,6 +79,9 @@ def _apply_restored_params(params, *, tr):
     )
     _set_stable_widget_value(
         "image_motion_select", params.get("image_motion") or ImageMotion.zoom.value
+    )
+    _set_stable_widget_value(
+        "image_style_select", params.get("image_style") or ImageStyle.realistic.value
     )
     _set_stable_widget_value(
         "video_clip_duration_select", params.get("video_clip_duration", 3)

@@ -1,6 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from contextvars import copy_context
 from functools import partial
+import inspect
 import math
 import operator
 import os
@@ -18,7 +19,7 @@ from app.utils.request_logging import trace_http_call
 from moviepy.video.io.VideoFileClip import VideoFileClip
 
 from app.config import config
-from app.models.schema import ImageMotion, MaterialInfo, VideoAspect, VideoConcatMode
+from app.models.schema import ImageMotion, ImageStyle, MaterialInfo, VideoAspect, VideoConcatMode
 from app.providers.material import coverr, free_image, image, pexels, pixabay, wavespeed
 from app.providers.material.common import (
     _creator_info,
@@ -473,6 +474,7 @@ def _download_videos_openai_image_on_demand(
     material_directory: str,
     clip_speed: float = 1.0,
     image_motion: ImageMotion = ImageMotion.zoom,
+    image_style: ImageStyle | str = ImageStyle.realistic,
     image_generator: Callable[..., List[MaterialInfo]] | None = None,
     provider: str = "openai_image",
     codex_image_context=None,
@@ -531,6 +533,15 @@ def _download_videos_openai_image_on_demand(
         except codex_image.CodexImageError as error:
             raise image.CodexImageMaterialError(error) from None
         generation_options["context"] = codex_image_context
+    elif provider in {"cloudflare_image", "pollinations_image"}:
+        try:
+            params = inspect.signature(image_generator).parameters
+        except (TypeError, ValueError):
+            params = {}
+        if "image_style" in params or any(
+            p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()
+        ):
+            generation_options["image_style"] = free_image.normalize_image_style(image_style)
 
     for search_term in search_terms:
         try:
@@ -1035,6 +1046,7 @@ def download_videos(
     match_script_order: bool = False,
     progress_callback: Callable[[float], None] | None = None,
     image_motion: ImageMotion = ImageMotion.zoom,
+    image_style: ImageStyle | str = ImageStyle.realistic,
     jalapeno_video_endpoint: volcengine_seedance.SeedanceEndpoint | None = None,
     codex_image_context=None,
     hiapi_video_settings: hiapi_video.VideoSettings | None = None,
@@ -1229,6 +1241,7 @@ def download_videos(
             clip_speed=clip_speed,
             material_directory=material_directory,
             image_motion=image_motion,
+            image_style=image_style,
             **image_options,
         )
 

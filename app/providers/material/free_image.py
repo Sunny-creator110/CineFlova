@@ -16,7 +16,7 @@ import requests
 from loguru import logger
 
 from app.config import config
-from app.models.schema import MaterialInfo, VideoAspect
+from app.models.schema import ImageStyle, MaterialInfo, VideoAspect
 from app.providers.material.common import _get_tls_verify, _redact_request_error, _redact_secret
 from app.providers.material.image import OpenAIImagePaidResultError
 from app.services import generation_progress
@@ -35,6 +35,17 @@ DEFAULT_IMAGE_STYLE_SUFFIX = (
     "cinematic editorial photography, rich atmospheric lighting, "
     "cohesive color grading, crisp visual detail, no text, no watermark"
 )
+IMAGE_STYLE_PRESETS = {
+    ImageStyle.realistic.value: DEFAULT_IMAGE_STYLE_SUFFIX,
+    ImageStyle.cartoon.value: (
+        "vibrant 2D cartoon illustration, clean bold outlines, expressive shapes, "
+        "cel-shaded lighting, cohesive color palette, no text, no watermark"
+    ),
+    ImageStyle.storybook_painting.value: (
+        "warm storybook gouache and watercolor painting, soft painterly brushstrokes, "
+        "rich atmospheric lighting, cohesive color palette, no text, no watermark"
+    ),
+}
 _ASPECT_STYLE_CUES = {
     VideoAspect.portrait: "vertical 9:16 portrait framing",
     VideoAspect.landscape: "widescreen 16:9 landscape framing",
@@ -142,35 +153,67 @@ def segment_script_for_images(
     return merged[:cap]
 
 
+def normalize_image_style(value: Any = None) -> ImageStyle:
+    """Return a validated ImageStyle enum, defaulting cleanly to Realistic."""
+    if isinstance(value, ImageStyle):
+        return value
+    cleaned = str(value or "").strip().lower().replace(" ", "_")
+    if not cleaned:
+        return ImageStyle.realistic
+    try:
+        return ImageStyle(cleaned)
+    except ValueError:
+        return ImageStyle.realistic
+
+
+def resolve_image_style_phrase(
+    image_style: ImageStyle | str | None = None,
+    *,
+    custom_style_suffix: str = "",
+) -> str:
+    """Return the fixed English style phrase for the chosen look plus optional suffix."""
+    preset = IMAGE_STYLE_PRESETS[normalize_image_style(image_style).value]
+    extra = _text(custom_style_suffix)
+    if not extra or extra == preset:
+        return preset
+    return f"{preset}, {extra}"
+
+
 def build_consistent_image_prompt(
     scene_text: str,
     video_aspect: VideoAspect = VideoAspect.portrait,
     *,
     style_suffix: str = "",
+    image_style: ImageStyle | str = ImageStyle.realistic,
 ) -> str:
-    """Append consistent visual style & aspect framing while respecting length caps."""
+    """Append consistent visual style & aspect framing while preserving style suffix."""
     aspect = VideoAspect(video_aspect)
     base = re.sub(r"\s+", " ", str(scene_text or "").strip()).rstrip(" ,.")
     if not base:
         base = "cinematic scenic landscape"
 
-    chosen_style = (
+    custom_suffix = (
         style_suffix.strip()
         or _text(config.snapshot_config_with_pending(config.app).get("free_image_style_suffix"))
-        or DEFAULT_IMAGE_STYLE_SUFFIX
     )
+    chosen_style = resolve_image_style_phrase(image_style, custom_style_suffix=custom_suffix)
     framing = _ASPECT_STYLE_CUES.get(aspect, "vertical 9:16 portrait framing")
 
-    parts = [base]
+    suffix_parts = []
     lowered = base.lower()
     if framing.split()[0] not in lowered and aspect.value not in lowered:
-        parts.append(framing)
-    if "no watermark" not in lowered:
-        parts.append(chosen_style)
-    prompt = ", ".join(parts)
-    if len(prompt) > 1900:
-        prompt = prompt[:1900].rsplit(" ", 1)[0].strip()
-    return prompt
+        suffix_parts.append(framing)
+    if chosen_style.lower() not in lowered:
+        suffix_parts.append(chosen_style)
+
+    tail = ", ".join(suffix_parts)
+    if not tail:
+        return base[:1900].strip()
+
+    budget = max(80, 1900 - len(tail) - 2)
+    if len(base) > budget:
+        base = base[:budget].rsplit(" ", 1)[0].strip() or base[:budget].strip()
+    return f"{base}, {tail}"
 
 
 def pollinations_dimensions(video_aspect: VideoAspect = VideoAspect.portrait) -> tuple[int, int]:
@@ -317,10 +360,12 @@ def generate_images_cloudflare(
     video_aspect: VideoAspect = VideoAspect.portrait,
     save_dir: str = "",
     *,
+    image_style: ImageStyle | str = ImageStyle.realistic,
     sleep_fn=time.sleep,
 ) -> List[MaterialInfo]:
     """Generate one image via Cloudflare Workers AI Flux.1 Schnell REST API."""
     aspect = VideoAspect(video_aspect)
+    style = normalize_image_style(image_style)
     clip_duration = max(int(minimum_duration or 3), 1)
     account_id = get_cloudflare_account_id()
     api_token = get_cloudflare_api_token()
@@ -339,7 +384,12 @@ def generate_images_cloudflare(
         steps = CLOUDFLARE_DEFAULT_STEPS
 
     style_suffix = _text(settings.get("cloudflare_image_style"))
-    prompt = build_consistent_image_prompt(search_term, aspect, style_suffix=style_suffix)
+    prompt = build_consistent_image_prompt(
+        search_term,
+        aspect,
+        style_suffix=style_suffix,
+        image_style=style,
+    )
     cache_path = _prompt_cache_path("cloudflare_image", model, aspect, prompt)
     cached = _try_load_cached_png(cache_path, save_dir, "cloudflare_image")
     if cached is not None:
@@ -465,15 +515,22 @@ def generate_images_pollinations(
     video_aspect: VideoAspect = VideoAspect.portrait,
     save_dir: str = "",
     *,
+    image_style: ImageStyle | str = ImageStyle.realistic,
     sleep_fn=time.sleep,
 ) -> List[MaterialInfo]:
     """Generate one image via Pollinations public GET endpoint (best-effort, no API key)."""
     aspect = VideoAspect(video_aspect)
+    style = normalize_image_style(image_style)
     clip_duration = max(int(minimum_duration or 3), 1)
     settings = config.snapshot_config_with_pending(config.app)
     model = get_pollinations_model(settings)
     style_suffix = _text(settings.get("pollinations_image_style"))
-    prompt = build_consistent_image_prompt(search_term, aspect, style_suffix=style_suffix)
+    prompt = build_consistent_image_prompt(
+        search_term,
+        aspect,
+        style_suffix=style_suffix,
+        image_style=style,
+    )
     width_req, height_req = pollinations_dimensions(aspect)
 
     cache_path = _prompt_cache_path("pollinations_image", model, aspect, prompt)

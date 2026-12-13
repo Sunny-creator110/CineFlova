@@ -3,7 +3,7 @@
 import streamlit as st
 
 from app.config import config
-from app.models.schema import ImageMotion, VideoAspect, VideoConcatMode, VideoFitMode, VideoTransitionMode
+from app.models.schema import ImageMotion, ImageStyle, VideoAspect, VideoConcatMode, VideoFitMode, VideoTransitionMode
 from app.providers.material.registry import VIDEO_SOURCE_GROUPS
 from app.services import aigei, infistar_video, jalapeno_video, metaso_minimax, modelflare_video, muapi, useapi
 from app.services import material_upload as material_upload_service
@@ -385,6 +385,29 @@ def render_video_settings(
                     )
                 )
                 _set_runtime_config("ui", "image_motion", params.image_motion.value)
+
+            if params.video_source in {"cloudflare_image", "pollinations_image"}:
+                image_style_labels = {
+                    ImageStyle.realistic.value: tr("Image Style Realistic"),
+                    ImageStyle.cartoon.value: tr("Image Style Cartoon"),
+                    ImageStyle.storybook_painting.value: tr("Image Style Storybook Painting"),
+                }
+                params.image_style = ImageStyle(
+                    stable_selectbox(
+                        tr("Image Style"),
+                        options=list(image_style_labels),
+                        default_value=_saved_ui_choice(
+                            "image_style",
+                            list(image_style_labels),
+                            ImageStyle.realistic.value,
+                            section=config.snapshot_config_with_pending(config.ui),
+                        ),
+                        key="image_style_select",
+                        format_func=image_style_labels.get,
+                        help=tr("Image Style Help"),
+                    )
+                )
+                _set_runtime_config("ui", "image_style", params.image_style.value)
 
             # MiniMax H3 的远端时长范围是 4～15 秒。选择秘塔时使用完整能力
             # 范围，既避免 2/3 秒被按 4 秒计费，也让 WebUI 与 CLI、服务层一致。
