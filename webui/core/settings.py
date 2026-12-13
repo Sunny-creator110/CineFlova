@@ -20,8 +20,8 @@ def runtime_config_sections():
         "siliconflow": config.siliconflow,
         "fish_audio": config.fish_audio,
         "voxcpm": config.voxcpm,
-        "gnani": config.gnani,
         "ui": config.ui,
+        **({"gnani": config.gnani} if hasattr(config, "gnani") else {}),
     }
 
 def _set_runtime_config(section_name, key, value):
