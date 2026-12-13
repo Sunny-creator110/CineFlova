@@ -988,10 +988,15 @@ def combine_videos(
     source_groups: dict[str, str] | None = None,
     used_video_paths: List[str] | None = None,
     progress_callback: Callable[[float], None] | None = None,
+    allow_clip_looping: bool = True,
+    preserve_scene_clips: bool = False,
 ) -> str:
     # Direct callers and persisted tasks can still supply the raw string.
     # Normalize it once for all downstream enum access.
     video_concat_mode = VideoConcatMode(video_concat_mode or VideoConcatMode.random)
+    if preserve_scene_clips:
+        video_concat_mode = VideoConcatMode.sequential
+        video_paths = list(dict.fromkeys(video_paths))
     audio_clip = AudioFileClip(audio_file)
     try:
         # 这里只需要读取旁白音频时长来决定素材视频拼接长度；后续不会再使用
@@ -1056,6 +1061,19 @@ def combine_videos(
         finally:
             close_clip(clip)
         
+        if preserve_scene_clips:
+            subclipped_items.append(
+                SubClippedVideoClip(
+                    file_path=video_path,
+                    start_time=0,
+                    end_time=clip_duration,
+                    width=clip_w,
+                    height=clip_h,
+                    source_file_path=video_path,
+                )
+            )
+            continue
+
         start_time = 0
         segments = []
 
@@ -1085,12 +1103,13 @@ def combine_videos(
         else:
             subclipped_items.extend(segments)
 
-    subclipped_items = _prioritize_unique_source_clips(
-        subclipped_items=subclipped_items,
-        concat_mode=video_concat_mode,
-        **({"source_usage": source_usage, "source_groups": source_groups}
-           if source_usage is not None else {}),
-    )
+    if not preserve_scene_clips:
+        subclipped_items = _prioritize_unique_source_clips(
+            subclipped_items=subclipped_items,
+            concat_mode=video_concat_mode,
+            **({"source_usage": source_usage, "source_groups": source_groups}
+               if source_usage is not None else {}),
+        )
     # Sequential mode appends its later slices after this index. They only fill
     # narration that the first slices leave uncovered.
     first_item_count = len(subclipped_items)
@@ -1171,7 +1190,7 @@ def combine_videos(
                 shuffle_transition = random.choice(transition_funcs)
                 clip = shuffle_transition(clip)
 
-            if clip.duration > max_clip_duration:
+            if not preserve_scene_clips and clip.duration > max_clip_duration:
                 clip = clip.subclipped(0, max_clip_duration)
 
             # MoviePy writes int(duration * fps) frames, so the file can be up to
@@ -1258,9 +1277,11 @@ def combine_videos(
                     break
                 subclipped_item = subclipped_items[candidate_index]
                 source_duration = subclipped_item.end_time - subclipped_item.start_time
-                output_duration = min(
-                    max_clip_duration,
-                    source_duration / normalized_clip_speed,
+                playback_duration = source_duration / normalized_clip_speed
+                output_duration = (
+                    playback_duration
+                    if preserve_scene_clips
+                    else min(max_clip_duration, playback_duration)
                 )
                 batch.append((candidate_index, subclipped_item))
                 batch_duration += output_duration
@@ -1284,7 +1305,7 @@ def combine_videos(
             next_candidate_index = candidate_index
     
     # loop processed clips until the video duration covers the audio duration and the small safety margin.
-    if video_duration < required_video_duration:
+    if video_duration < required_video_duration and allow_clip_looping:
         logger.warning(
             f"video duration ({video_duration:.2f}s) is shorter than required duration "
             f"({required_video_duration:.2f}s), looping clips to match audio length."
@@ -1299,6 +1320,11 @@ def combine_videos(
             f"video duration: {video_duration:.2f}s, audio duration: {audio_duration:.2f}s, "
             f"required duration: {required_video_duration:.2f}s, "
             f"looped {len(processed_clips)-len(base_clips)} clips"
+        )
+    elif video_duration < required_video_duration:
+        logger.info(
+            f"keeping {len(processed_clips)} unique scene clips without looping "
+            f"(video duration={video_duration:.2f}s, audio duration={audio_duration:.2f}s)"
         )
      
     # merge video clips progressively, avoid loading all videos at once to avoid memory overflow

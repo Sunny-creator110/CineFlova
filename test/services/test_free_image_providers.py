@@ -301,3 +301,135 @@ def test_webui_image_style_dropdown_persists_and_restores(tmp_path):
         app.run()
         assert not app.exception
         assert _select(app, "image_style_select").value == "storybook_painting"
+
+
+def test_free_ai_scene_duration_scales_to_cover_audio_without_duplicate_prompts(tmp_path):
+    terms = ["scene A", "scene B", "scene A", "scene C", "scene D", "scene E"]
+    generated = []
+    rendered_durations = []
+
+    def fake_cf(search_term, minimum_duration, video_aspect, save_dir, image_style=ImageStyle.realistic):
+        idx = len(generated)
+        generated.append(search_term)
+        p = tmp_path / f"img_{idx}.png"
+        p.write_bytes(_png_bytes(1024, 576))
+        return [MaterialInfo(provider="cloudflare_image", url=str(p), duration=minimum_duration)]
+
+    def fake_render(image_path, clip_duration, image_motion=None):
+        rendered_durations.append(clip_duration)
+        return f"{image_path}.mp4"
+
+    with (
+        patch.object(material, "_persist_material_sources"),
+        patch.object(material.free_image, "generate_images_cloudflare", side_effect=fake_cf),
+        patch.object(material, "_render_openai_image_video", side_effect=fake_render),
+        patch.dict(material.config.app, {"material_directory": str(tmp_path)}),
+    ):
+        clips = material.download_videos(
+            "no-loop-test",
+            terms,
+            source="cloudflare_image",
+            video_aspect=VideoAspect.landscape,
+            audio_duration=61.22,
+            max_clip_duration=5,
+        )
+
+    # Duplicate prompt "scene A" removed cleanly; 5 distinct scenes cover 61.22s (~12.31s each).
+    assert generated == ["scene A", "scene B", "scene C", "scene D", "scene E"]
+    assert len(clips) == 5
+    assert all(d > 12.0 for d in rendered_durations)
+    assert sum(rendered_durations) >= 61.32
+
+
+def test_combine_videos_preserve_scene_clips_never_splits_interleaves_or_loops(tmp_path, monkeypatch):
+    from app.models.schema import VideoConcatMode
+    from app.services import video
+
+    class _FakeAudio:
+        duration = 61.22
+
+        def close(self):
+            pass
+
+    class _FakeClip:
+        size = (1920, 1080)
+        w, h = size
+
+        def __init__(self, name, duration, segment=None):
+            self.name = name
+            self.duration = duration
+            self.segment = segment
+
+        def subclipped(self, start, end):
+            return _FakeClip(self.name, end - start, (self.name, start, end))
+
+        def close(self):
+            pass
+
+    sources = {f"scene_{i}.mp4": 12.31 for i in range(1, 6)}
+    joined = []
+    encoded = {}
+    monkeypatch.setitem(video.config.app, "video_clip_concurrency", 1)
+
+    def encode(clip, clip_file, **_kwargs):
+        encoded[clip_file] = clip.segment
+
+    def concat(clip_files, **_kwargs):
+        joined.extend(encoded[f] for f in clip_files)
+
+    with (
+        patch.object(video, "AudioFileClip", return_value=_FakeAudio()),
+        patch.object(
+            video,
+            "_open_video_clip_quietly",
+            side_effect=lambda name: _FakeClip(name, sources[name]),
+        ),
+        patch.object(video, "_write_videofile_with_codec_fallback", side_effect=encode),
+        patch.object(video, "concat_video_clips_with_ffmpeg", side_effect=concat),
+    ):
+        video.combine_videos(
+            str(tmp_path / "combined.mp4"),
+            list(sources) + ["scene_1.mp4"],  # Duplicate path ignored
+            "audio.mp3",
+            video_aspect=VideoAspect.landscape,
+            video_concat_mode=VideoConcatMode.random,
+            max_clip_duration=5,
+            allow_clip_looping=False,
+            preserve_scene_clips=True,
+        )
+
+    # Every unique scene plays ONCE in exact chronological order at full length — zero looping!
+    assert joined == [(f"scene_{i}.mp4", 0, 12.31) for i in range(1, 6)]
+
+    # Even if clips are shorter than audio (no looping allowed), never cycle back to scene_1.
+    short_sources = {f"scene_{i}.mp4": 5.0 for i in range(1, 4)}
+    short_joined = []
+    short_encoded = {}
+
+    def short_encode(clip, clip_file, **_kwargs):
+        short_encoded[clip_file] = clip.segment
+
+    def short_concat(clip_files, **_kwargs):
+        short_joined.extend(short_encoded[f] for f in clip_files)
+
+    with (
+        patch.object(video, "AudioFileClip", return_value=_FakeAudio()),
+        patch.object(
+            video,
+            "_open_video_clip_quietly",
+            side_effect=lambda name: _FakeClip(name, short_sources[name]),
+        ),
+        patch.object(video, "_write_videofile_with_codec_fallback", side_effect=short_encode),
+        patch.object(video, "concat_video_clips_with_ffmpeg", side_effect=short_concat),
+    ):
+        video.combine_videos(
+            str(tmp_path / "combined_short.mp4"),
+            list(short_sources),
+            "audio.mp3",
+            video_aspect=VideoAspect.landscape,
+            max_clip_duration=5,
+            allow_clip_looping=False,
+            preserve_scene_clips=True,
+        )
+
+    assert short_joined == [(f"scene_{i}.mp4", 0, 5.0) for i in range(1, 4)]

@@ -1216,7 +1216,8 @@ def generate_final_videos(
         and bgm_service.should_use_bgm(params.bgm_type, params.bgm_volume)
     )
     # Matching preserves keyword order; batch allocation varies each keyword's candidates.
-    if params.match_materials_to_script:
+    is_free_scene_images = params.video_source in {"cloudflare_image", "pollinations_image"}
+    if params.match_materials_to_script or is_free_scene_images:
         video_concat_mode = VideoConcatMode.sequential
     elif params.video_count == 1:
         video_concat_mode = params.video_concat_mode
@@ -1242,6 +1243,13 @@ def generate_final_videos(
             }
             if allocate_batch_materials else {}
         )
+        scene_options = (
+            {
+                "allow_clip_looping": False,
+                "preserve_scene_clips": True,
+            }
+            if is_free_scene_images else {}
+        )
         # 每条视频占 50% 进度中的一份，合成与最终编码各占一半。片段处理是
         # 合成里最耗时的部分，逐段推进这一半的进度。
         combine_share = 50 / params.video_count / 2
@@ -1260,6 +1268,7 @@ def generate_final_videos(
                 task_id, _progress, _progress + combine_share
             ),
             **batch_options,
+            **scene_options,
         )
         if allocate_batch_materials:
             selected_sources = list(dict.fromkeys(used_video_paths))

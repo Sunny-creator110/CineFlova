@@ -42,6 +42,8 @@ class RenderBackend(Protocol):
         source_groups: dict[str, str] | None = None,
         used_video_paths: list[str] | None = None,
         progress_callback: Callable[[float], None] | None = None,
+        allow_clip_looping: bool = True,
+        preserve_scene_clips: bool = False,
     ) -> str: ...
 
     def generate_video(

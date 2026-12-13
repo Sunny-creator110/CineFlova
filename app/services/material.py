@@ -464,6 +464,91 @@ def _render_openai_image_video(
         return ""
 
 
+def _download_free_scene_images(
+    *,
+    task_id: str,
+    search_terms: List[str],
+    video_aspect: VideoAspect,
+    required_duration: float,
+    clip_duration: int,
+    clip_speed: float,
+    material_directory: str,
+    image_motion: ImageMotion,
+    image_generator: Callable[..., List[MaterialInfo]],
+    provider: str,
+    generation_options: dict[str, Any],
+) -> List[str]:
+    """Generate one unique image per chronological scene and match audio length without looping."""
+    unique_terms = list(
+        dict.fromkeys(str(term).strip() for term in search_terms if str(term).strip())
+    )
+    if not unique_terms:
+        _persist_material_sources(task_id, [])
+        return []
+
+    max_scenes_for_audio = max(1, int((required_duration + 0.35) // 1.5))
+    selected_terms = unique_terms[:max_scenes_for_audio]
+    target_per_scene = max(1.5, (required_duration + 0.35) / len(selected_terms))
+
+    generated_items: list[MaterialInfo] = []
+    seen_urls: set[str] = set()
+    material_sources: list[dict[str, Any]] = []
+    for search_term in selected_terms:
+        try:
+            items = image_generator(
+                search_term=search_term,
+                minimum_duration=max(clip_duration, math.ceil(target_per_scene)),
+                video_aspect=video_aspect,
+                save_dir=material_directory,
+                **generation_options,
+            )
+        except image.OpenAIImagePaidResultError:
+            _persist_material_sources(task_id, material_sources)
+            raise
+        for item in items:
+            if not getattr(item, "url", "") or item.url in seen_urls:
+                continue
+            seen_urls.add(item.url)
+            generated_items.append(item)
+
+    if not generated_items:
+        _persist_material_sources(task_id, material_sources)
+        return []
+
+    normalized_speed = utils.normalize_clip_speed(clip_speed)
+    playback_per_scene = max(1.5, (required_duration + 0.35) / len(generated_items))
+    render_seconds = round(playback_per_scene * normalized_speed, 2)
+
+    video_paths: List[str] = []
+    for item in generated_items:
+        video_file = _render_openai_image_video(
+            item.url, render_seconds, image_motion=image_motion
+        )
+        if not video_file:
+            _persist_material_sources(task_id, material_sources)
+            raise image.OpenAIImagePaidResultError(
+                "generated image could not be rendered locally"
+            )
+        item.duration = round(playback_per_scene, 2)
+        logger.info(f"image material rendered ({render_seconds:.2f}s): {video_file}")
+        video_paths.append(video_file)
+        try:
+            material_sources.append(_material_source_record(item, video_file))
+        except Exception as source_error:
+            logger.warning(
+                "failed to prepare generated material source record: "
+                f"provider={provider}, "
+                f"error={type(source_error).__name__}, detail={source_error}"
+            )
+
+    logger.success(
+        f"generated and rendered {len(video_paths)} unique scene image materials "
+        f"({render_seconds:.2f}s each)"
+    )
+    _persist_material_sources(task_id, material_sources)
+    return video_paths
+
+
 def _download_videos_openai_image_on_demand(
     *,
     task_id: str,
@@ -542,6 +627,19 @@ def _download_videos_openai_image_on_demand(
             p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()
         ):
             generation_options["image_style"] = free_image.normalize_image_style(image_style)
+        return _download_free_scene_images(
+            task_id=task_id,
+            search_terms=search_terms,
+            video_aspect=video_aspect,
+            required_duration=required_duration,
+            clip_duration=clip_duration,
+            clip_speed=clip_speed,
+            material_directory=material_directory,
+            image_motion=image_motion,
+            image_generator=image_generator,
+            provider=provider,
+            generation_options=generation_options,
+        )
 
     for search_term in search_terms:
         try:
@@ -1225,13 +1323,15 @@ def download_videos(
                 "image_generator": free_image.generate_images_cloudflare,
                 "provider": source,
             }
-            effective_terms = list(search_terms)[: free_image.MAX_FREE_IMAGES_PER_VIDEO]
+            unique_terms = list(dict.fromkeys(str(t).strip() for t in search_terms if str(t).strip()))
+            effective_terms = unique_terms[: free_image.MAX_FREE_IMAGES_PER_VIDEO]
         elif source == "pollinations_image":
             image_options = {
                 "image_generator": free_image.generate_images_pollinations,
                 "provider": source,
             }
-            effective_terms = list(search_terms)[: free_image.MAX_FREE_IMAGES_PER_VIDEO]
+            unique_terms = list(dict.fromkeys(str(t).strip() for t in search_terms if str(t).strip()))
+            effective_terms = unique_terms[: free_image.MAX_FREE_IMAGES_PER_VIDEO]
         return _download_videos_openai_image_on_demand(
             task_id=task_id,
             search_terms=effective_terms,
