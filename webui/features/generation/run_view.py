@@ -19,7 +19,8 @@ from webui.features.generation.panel import (
 from webui.features.generation.progress import activity_of
 from webui.features.tasks.actions import read_task_video
 from webui.features.tasks.history import (
-    _build_video_download_name, _normalize_task_state, _remove_active_generation_task, task_directory, task_output_path,
+    _build_video_download_name, _find_task_final_videos, _normalize_task_state,
+    _remove_active_generation_task, _safe_load_task_script, task_directory, task_output_path,
 )
 
 
@@ -231,6 +232,37 @@ def render_generation_task_snapshot(task_id, task, *, tr, provider_labels):
 
 
 
+def _recover_completed_task_from_disk(task_id):
+    """Recover a finished task snapshot from disk after an in-memory server restart."""
+    videos = _find_task_final_videos(task_id)
+    if not videos:
+        return None
+    script_data = _safe_load_task_script(task_id)
+    params_data = script_data.get("params") if isinstance(script_data, Mapping) else {}
+    if not isinstance(params_data, Mapping):
+        params_data = {}
+    return {
+        "task_id": task_id,
+        "state": const.TASK_STATE_COMPLETE,
+        "progress": 100,
+        "videos": videos,
+        "video_subject": params_data.get("video_subject") or "",
+    }
+
+
+def _render_unavailable_generation_task(task_id, *, tr, key_suffix=""):
+    st.session_state.pop(_LAST_PROGRESS_SNAPSHOT, None)
+    st.warning(tr("Generation Task Unavailable"))
+    if st.button(
+        tr("Clear Unavailable Task"),
+        key=f"clear_unavailable_task_{task_id}{key_suffix}",
+    ):
+        _remove_active_generation_task(task_id)
+        st.session_state["current_generation_task_id"] = ""
+        st.query_params.pop("generation_task", None)
+        st.rerun(scope="app")
+
+
 @st.fragment(run_every=webui_task.TASK_LOG_REFRESH_INTERVAL_SECONDS)
 def render_running_generation_task(task_id, *, tr, provider_labels):
     """只在任务运行期间轮询；结束后切回静态结果，停止不必要的定时刷新。"""
@@ -253,7 +285,12 @@ def render_running_generation_task(task_id, *, tr, provider_labels):
     else:
         st.session_state.pop(_LAST_PROGRESS_SNAPSHOT, None)
     if not task and not webui_task.is_generation_active(task_id):
-        st.warning(tr("Generation Task Unavailable"))
+        recovered_task = _recover_completed_task_from_disk(task_id)
+        if recovered_task is not None:
+            st.session_state.setdefault("handled_generation_task_id", task_id)
+            _remove_active_generation_task(task_id)
+            st.rerun(scope="app")
+        _render_unavailable_generation_task(task_id, tr=tr, key_suffix="_fragment")
         return
     if state in {const.TASK_STATE_COMPLETE, const.TASK_STATE_FAILED}:
         _remove_active_generation_task(task_id)
@@ -296,8 +333,14 @@ def render_current_generation_task(*, tr, provider_labels):
         return
 
     if not task and not webui_task.is_generation_active(task_id):
-        st.session_state.pop(_LAST_PROGRESS_SNAPSHOT, None)
-        st.warning(tr("Generation Task Unavailable"))
+        recovered_task = _recover_completed_task_from_disk(task_id)
+        if recovered_task is not None:
+            st.session_state.pop(_LAST_PROGRESS_SNAPSHOT, None)
+            st.session_state.setdefault("handled_generation_task_id", task_id)
+            _remove_active_generation_task(task_id)
+            render_generation_task_snapshot(task_id, recovered_task, tr=tr, provider_labels=provider_labels)
+            return
+        _render_unavailable_generation_task(task_id, tr=tr)
         return
     state = _normalize_task_state((task or {}).get("state"))
     if state in {const.TASK_STATE_COMPLETE, const.TASK_STATE_FAILED}:

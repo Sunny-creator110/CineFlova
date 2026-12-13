@@ -157,6 +157,7 @@ ENGLISH_FALLBACK_KEYS = frozenset(
         "Generation Task Unavailable",
         "Generation Untracked Worker Hint",
         "Stop Tracking Generation",
+        "Clear Unavailable Task",
         "Diagnostic Logging",
         "Diagnostic Logging Help",
         "Log Level",

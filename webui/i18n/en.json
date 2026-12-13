@@ -882,6 +882,7 @@
     "Generation Task Unavailable": "The task record is unavailable. If paid generation was already submitted, check the original task before generating again to avoid duplicate charges.",
     "Generation Untracked Worker Hint": "This service has no active execution record for this task; it may still be running elsewhere. If the service restarted, check the original task first. Stopping tracking does not cancel generation.",
     "Stop Tracking Generation": "Stop tracking this task",
+    "Clear Unavailable Task": "Dismiss",
     "chatgpt.oauth.login": "Continue with ChatGPT",
     "chatgpt.oauth.disconnect": "Disconnect ChatGPT",
     "chatgpt.oauth.connected": "Using your ChatGPT plan.",

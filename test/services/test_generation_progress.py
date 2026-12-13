@@ -485,3 +485,50 @@ def test_remote_activity_keeps_pipeline_phase_across_submissions(isolated_jobs):
         assert activity["pipeline_phase"] == "rendering"
         assert activity["phase"] == "submitting"
         assert "remote_id" not in activity
+
+
+def test_completed_task_recovers_from_disk_when_memory_state_resets(isolated_jobs, tmp_path, monkeypatch):
+    import json
+
+    task_id = str(uuid4())
+    task_path = tmp_path / task_id
+    task_path.mkdir()
+    final_mp4 = task_path / "final-1.mp4"
+    final_mp4.write_bytes(b"\x00\x00\x00\x18ftypmp42")
+    (task_path / "script.json").write_text(
+        json.dumps({"params": {"video_subject": "Durga Puja Evening"}, "script": "hello"}),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(utils, "task_dir", lambda *_a, **_k: str(tmp_path))
+
+    script = """
+from webui.features.generation import run_view
+run_view.render_current_generation_task(tr=lambda key: key, provider_labels=lambda: {})
+"""
+    app = AppTest.from_string(script, default_timeout=30)
+    app.query_params["generation_task"] = task_id
+    app.run()
+    assert not app.exception
+    assert not app.warning
+    assert app.session_state["handled_generation_task_id"] == task_id
+    assert app.get("video")
+    assert app.get("download_button")
+
+
+def test_unavailable_task_notice_can_be_dismissed(isolated_jobs, tmp_path, monkeypatch):
+    monkeypatch.setattr(utils, "task_dir", lambda *_a, **_k: str(tmp_path))
+    missing_id = str(uuid4())
+    script = """
+from webui.features.generation import run_view
+run_view.render_current_generation_task(tr=lambda key: key, provider_labels=lambda: {})
+"""
+    app = AppTest.from_string(script, default_timeout=30)
+    app.query_params["generation_task"] = missing_id
+    app.run()
+    assert not app.exception
+    assert [warning.value for warning in app.warning] == ["Generation Task Unavailable"]
+    app.button(key=f"clear_unavailable_task_{missing_id}").click().run()
+    assert not app.exception
+    assert not app.warning
+    assert not app.session_state["current_generation_task_id"]
+    assert "generation_task" not in app.query_params

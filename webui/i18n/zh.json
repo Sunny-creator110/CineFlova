@@ -882,6 +882,7 @@
     "Generation Task Unavailable": "任务记录暂不可用。若先前已提交付费生成，请先核对原任务状态，避免重复计费。",
     "Generation Untracked Worker Hint": "当前服务中没有此任务的执行记录；它可能仍在其他服务中运行。若服务曾重启，请先确认原任务状态。停止跟踪不会取消生成。",
     "Stop Tracking Generation": "停止跟踪此任务",
+    "Clear Unavailable Task": "清除提示",
     "chatgpt.oauth.login": "使用 ChatGPT 继续",
     "chatgpt.oauth.disconnect": "断开 ChatGPT 连接",
     "chatgpt.oauth.connected": "正在使用你的 ChatGPT 计划。",

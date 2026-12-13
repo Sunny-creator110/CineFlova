@@ -132,20 +132,20 @@ def _safe_load_task_script(task_id, *, root=None):
         return {}
 
 
-def _find_final_task_video(task_id: str, *, root=None) -> str:
+def _find_task_final_videos(task_id: str, *, root=None) -> list[str]:
     """
-    返回任务目录中序号最小的最终成片。
+    返回任务目录中按序号升序排列的所有最终成片。
 
     合成流程还会产生 combined、temp-clip 和 MoviePy 临时文件，这些文件不能
     表示任务已成功完成，因此这里只接受 ``final-<序号>.<扩展名>``。
     """
     task_path = task_directory(task_id, root=root)
     if task_path is None:
-        return ""
+        return []
     try:
         files = os.listdir(task_path)
     except OSError:
-        return ""
+        return []
 
     candidates = []
     for file_name in files:
@@ -155,11 +155,14 @@ def _find_final_task_video(task_id: str, *, root=None) -> str:
             if file_path and os.path.isfile(file_path):
                 candidates.append((int(match.group("index")), file_path))
 
-    if not candidates:
-        return ""
+    candidates.sort(key=lambda item: item[0])
+    return [file_path for _, file_path in candidates]
 
-    _, file_path = min(candidates, key=lambda item: item[0])
-    return file_path
+
+def _find_final_task_video(task_id: str, *, root=None) -> str:
+    """返回任务目录中序号最小的最终成片。"""
+    videos = _find_task_final_videos(task_id, root=root)
+    return videos[0] if videos else ""
 
 
 def _normalize_task_state(state):
