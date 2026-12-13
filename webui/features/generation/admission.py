@@ -6,6 +6,7 @@ from app.config import config
 from app.providers.material import image
 from app.providers.material.common import normalize_api_keys
 from app.providers.material.registry import VIDEO_SOURCE_GROUPS
+from app.providers.tts import gnani
 from app.services import (
     aigei, hiapi_video, infistar_video, jalapeno_video, local_ai_video, loomloom, material_billing,
     metaso_minimax, modelflare_video, muapi, nvidia_nim_video, ofox, useapi, volcengine_seedance, voice,
@@ -38,6 +39,10 @@ def prepare_generation_inputs(
     if voice_mode == VOICE_MODE_TTS and not params.voice_name:
         raise GenerationAdmissionError(tr("No Voice Selected"))
 
+    if voice_mode == VOICE_MODE_TTS and voice.is_gnani_voice(params.voice_name or ""):
+        if not gnani.get_gnani_api_key():
+            raise GenerationAdmissionError(tr("Gnani API Key Required"))
+
     voxcpm_reference_audio = None
     voxcpm_prompt_audio = None
     voxcpm_prompt_text = ""
@@ -65,18 +70,19 @@ def prepare_generation_inputs(
     if not any(params.video_source in sources for sources in VIDEO_SOURCE_GROUPS.values()):
         raise GenerationAdmissionError(tr("Please Select a Valid Video Source"))
 
-    if params.video_source == "pexels" and not config.app.get(
-        "pexels_api_keys", ""
+    stock_snapshot = config.snapshot_config_with_pending(config.app)
+    if params.video_source == "pexels" and not normalize_api_keys(
+        stock_snapshot.get("pexels_api_keys")
     ):
         raise GenerationAdmissionError(tr("Please Enter the Pexels API Key"))
 
-    if params.video_source == "pixabay" and not config.app.get(
-        "pixabay_api_keys", ""
+    if params.video_source == "pixabay" and not normalize_api_keys(
+        stock_snapshot.get("pixabay_api_keys")
     ):
         raise GenerationAdmissionError(tr("Please Enter the Pixabay API Key"))
 
-    if params.video_source == "coverr" and not config.app.get(
-        "coverr_api_keys", ""
+    if params.video_source == "coverr" and not normalize_api_keys(
+        stock_snapshot.get("coverr_api_keys")
     ):
         raise GenerationAdmissionError(tr("Please Enter the Coverr API Key"))
 

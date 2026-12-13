@@ -89,13 +89,32 @@ def render_video_settings(
             )
 
             source_settings = config.snapshot_config_with_pending(config.app)
-            saved_video_source_name = str(source_settings.get("video_source") or "pexels")
+            raw_video_source = str(source_settings.get("video_source") or "").strip()
             source_labels = provider_labels()
+            readiness = provider_readiness(source_settings)
             option_statuses, selection_notes = material_source_statuses(
                 VIDEO_SOURCE_GROUPS,
-                provider_readiness(source_settings),
+                readiness,
                 tr("Provider Configured"), tr("Provider Configure First"),
             )
+            stock_configured = readiness.get("stock_video", ())
+            saved_video_source_name = raw_video_source or (
+                stock_configured[0] if stock_configured else "pexels"
+            )
+            source_widget_key = localized_widget_key("video_source_select")
+            last_synced_source = st.session_state.get("_last_synced_video_source")
+            if last_synced_source is None:
+                # Sync the widget with the active/configured video_source on first render
+                # so stale session state cannot display "Pexels - Not configured" when
+                # Coverr (or another provider) is marked "In use" in Settings.
+                if (
+                    source_widget_key not in st.session_state
+                    or st.session_state[source_widget_key] != saved_video_source_name
+                ):
+                    st.session_state[source_widget_key] = saved_video_source_name
+            elif saved_video_source_name != last_synced_source:
+                # Settings dialog / preset changed video_source: sync the creation dropdown.
+                st.session_state[source_widget_key] = saved_video_source_name
             groups = [
                 (tr("Stock Video"), VIDEO_SOURCE_GROUPS["stock_video"]),
                 (tr("AI Video"), VIDEO_SOURCE_GROUPS["ai_video"]),
@@ -109,14 +128,27 @@ def render_video_settings(
                 tr("Video Source"),
                 groups=groups,
                 default_value=saved_video_source_name,
-                key=localized_widget_key("video_source_select"),
+                key=source_widget_key,
                 format_func=source_labels.get,
                 option_statuses=option_statuses,
                 settings_label=tr("Configure Material Sources"),
                 on_settings=open_material_settings,
                 selection_notes=selection_notes,
             )
+            st.session_state["_last_synced_video_source"] = params.video_source
             _set_runtime_config("app", "video_source", params.video_source)
+            if params.video_source in selection_notes:
+                st.warning(
+                    tr("Selected Material Source Missing Key").format(
+                        provider=source_labels.get(params.video_source, params.video_source)
+                    )
+                )
+            elif params.video_source in {"pexels", "pixabay", "coverr"}:
+                st.caption(
+                    tr("Stock Video Mode Help").format(
+                        provider=source_labels.get(params.video_source, params.video_source)
+                    )
+                )
 
             if params.video_source == "aigei":
                 if utils.has_only_latin_letters(params.video_terms):
