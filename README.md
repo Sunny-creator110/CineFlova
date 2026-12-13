@@ -143,3 +143,56 @@ See [docs/local-ai-setup.md](docs/local-ai-setup.md) for recommended GPU VRAM se
 ## License & Attribution
 
 Licensed under the [MIT License](LICENSE). Built upon the open-source [MoneyPrinterTurbo](https://github.com/harry0703/MoneyPrinterTurbo) project by `harry0703`.
+
+---
+
+## HackOdisha 6.0 additions
+
+> **Pitch:** AI writes the script (Gemini), an Indian-language AI voice reads it (Gnani), and matching stock footage is edited into a finished video.
+
+*CineFlova's default video workflow uses curated **stock footage** (Coverr / Pexels / Pixabay) matched by search keywords; it does **not** generate video with AI unless you explicitly select and configure an AI Video provider.*
+
+### What's New
+
+1. **Gnani Vachana TTS (`gnani`)** — First-class Indian-language voiceover support (`bn-IN`, `hi-IN`, `en-IN`, `hi-en`, `ta-IN`, `te-IN`, `kn-IN`, `ml-IN`, `mr-IN`, `pa-IN`, `gu-IN`; Odia is excluded because Gnani does not support it) across `timbre-v3.0` (34 voices) and `timbre-v2.5` (42 voices).
+2. **Chunked, Rate-Limit-Aware Speech Pipeline** — Automatically splits scripts under Gnani's 2,048-character limit at sentence boundaries, sends requests sequentially with exponential backoff on `429`/`503`, measures each synthesized WAV chunk's duration, and generates synced subtitles.
+3. **Bengali (`bn-IN`) & Hindi (`hi-IN`) Subtitle Typography** — Bundles `NotoSansBengali-Regular.ttf` and `NotoSansDevanagari-Regular.ttf` under `resource/fonts/` and auto-selects them when `bn-IN` or `hi-IN` is picked as Script Language (keeping English defaults untouched).
+4. **Stock Material UI & Warning Fixes** — Syncs the **Material Source** dropdown with the active/configured stock provider (e.g., Coverr) and warns clearly before generation when the selected source lacks an API key.
+
+### Setup (`GEMINI_API_KEY` + `GNANI_API_KEY` + Coverr)
+
+You can configure keys either in **WebUI Settings** or in `config.toml` / `.env`:
+
+```toml
+# config.toml (placeholders only — never commit real keys)
+[app]
+llm_provider = "gemini"
+gemini_api_key = "YOUR_GEMINI_API_KEY"
+video_source = "coverr"
+coverr_api_keys = ["YOUR_COVERR_API_KEY"]
+
+[ui]
+tts_server = "gnani"
+voice_name = "gnani:Shivani"
+
+[gnani]
+api_key = "YOUR_GNANI_API_KEY"
+model = "timbre-v3.0"
+language = "bn-IN"
+voice = "Shivani"
+```
+
+### Quick Bengali / Hindi Demo Walkthrough
+
+1. Start the studio (`.\webui.bat` on Windows or `sh webui.sh`) and open `http://127.0.0.1:8501`.
+2. In **Script Studio**, pick **Script Language** -> `bn-IN` (or `hi-IN`), enter a topic (e.g., `"কলকাতার ঐতিহ্য ও স্ট্রিট ফুড"`), and click **Generate Video Script & Keywords** (Gemini writes the Bengali/Hindi narration and keeps English search keywords for stock footage).
+3. In **Video Studio**, confirm **Material Source** shows `Coverr` (or your configured stock library).
+4. In **Audio Studio**, select **Voiceover Service** -> **Gnani**, pick a voice (`Shivani` or `Arko` for `timbre-v3.0`, or `Kirra`/`Dhruva` for `timbre-v2.5`), and test **Voice Sample**.
+5. In **Subtitle Studio**, confirm the font switched automatically to `NotoSansBengali-Regular.ttf` (or `NotoSansDevanagari-Regular.ttf`), then click **Generate Video**.
+
+### Smoke Test
+
+```powershell
+$env:GNANI_API_KEY = "YOUR_GNANI_API_KEY"
+.\.venv\Scripts\python.exe scripts\smoke_test_gnani.py
+```

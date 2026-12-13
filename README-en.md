@@ -730,4 +730,18 @@ Solution: [See how to download the model manually from Hugging Face](#subtitle-g
 
 ## License 📝
 
-See [`LICENSE`](LICENSE) for details.
+Built on the open-source [MoneyPrinterTurbo](https://github.com/harry0703/MoneyPrinterTurbo) project under the [`LICENSE`](LICENSE) (MIT License).
+
+---
+
+## HackOdisha 6.0 additions
+
+> **Pitch:** AI writes the script (Gemini), an Indian-language AI voice reads it (Gnani), and matching stock footage is edited into a finished video.
+
+Default video mode in CineFlova uses stock footage (Coverr / Pexels / Pixabay); it does not generate video with AI unless an AI Video provider is configured.
+
+- **Gnani Vachana TTS (`gnani`)**: Indian-language TTS (`bn-IN`, `hi-IN`, `en-IN`, `hi-en`, `ta-IN`, `te-IN`, `kn-IN`, `ml-IN`, `mr-IN`, `pa-IN`, `gu-IN`; Odia unsupported by Gnani) via `POST https://api.vachana.ai/api/v1/tts/inference` with sequential sentence chunking (`< 2048` chars), `429`/`503` exponential backoff retry, speed mapping/clamping, and chunk-aligned subtitle timings.
+- **Bengali & Hindi Subtitles**: Added `NotoSansBengali-Regular.ttf` and `NotoSansDevanagari-Regular.ttf` in `resource/fonts/` with automatic font selection for `bn-IN` and `hi-IN`.
+- **UI Consistency**: Material Source dropdown reflects the configured/in-use stock provider cleanly and warns before generation if the selected source has no API key.
+
+See [`README.md`](README.md#hackodisha-60-additions) and `scripts/smoke_test_gnani.py` for setup placeholders and walkthrough steps.
