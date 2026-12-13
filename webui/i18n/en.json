@@ -983,6 +983,7 @@
     "Gnani Language": "Gnani Speech Language",
     "Gnani Default Voice": "Default Voice (for selected model)",
     "Gnani Speed And Language Hint": "Gnani supports Indian languages (no Odia). Speed maps to 0.8×/1.0×/1.2× on Timbre v3.0 or clamps to 0.85×–1.15× on Timbre v2.5.",
+    "Indic Subtitle Font Missing": "Bengali/Devanagari subtitle font was not found in resource/fonts/. Place NotoSansBengali-Regular.ttf or NotoSansDevanagari-Regular.ttf in resource/fonts/ to avoid missing glyph boxes.",
     "Voice Locale bn-IN": "Bengali (India)",
     "Voice Locale hi-IN": "Hindi (India)",
     "Voice Locale en-IN": "English (India)",

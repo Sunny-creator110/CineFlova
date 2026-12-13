@@ -30,6 +30,27 @@ DEFAULT_SUBTITLE_SETTINGS = {
     "rounded_subtitle_background": False,
 }
 
+_INDIC_FONT_CANDIDATES = {
+    "bn": ("NotoSansBengali-Regular.ttf", "bengali"),
+    "hi": ("NotoSansDevanagari-Regular.ttf", "devanagari"),
+}
+_NON_INDIC_DEFAULT_FONTS = frozenset({"MicrosoftYaHeiBold.ttc", "STHeitiMedium.ttc"})
+
+
+def preferred_font_for_language(video_language: str, available_fonts: list[str]) -> str | None:
+    """Return a Bengali/Devanagari-capable subtitle font for bn-IN / hi-IN scripts."""
+    base_lang = str(video_language or "").strip().lower().replace("_", "-").split("-", 1)[0]
+    candidate = _INDIC_FONT_CANDIDATES.get(base_lang)
+    if not candidate or not available_fonts:
+        return None
+    exact_name, token = candidate
+    if exact_name in available_fonts:
+        return exact_name
+    for font_name in available_fonts:
+        if token in font_name.lower():
+            return font_name
+    return None
+
 _HEX_COLOR_RE = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
 
 
@@ -158,6 +179,42 @@ def render_subtitle_settings(panel, params, *, tr, font_dir):
             )
             default_font = DEFAULT_SUBTITLE_SETTINGS["font_name"]
             saved_font_name = config.ui.get("font_name") or default_font
+            video_language = str(getattr(params, "video_language", "") or "").strip()
+            last_subtitle_lang = str(st.session_state.get("_last_subtitle_video_language", "") or "")
+            auto_indic_font = st.session_state.get("_auto_selected_indic_font")
+            preferred_indic = preferred_font_for_language(video_language, font_names)
+            is_indic_lang = video_language.lower().replace("_", "-").startswith(("bn", "hi"))
+            other_indic_fonts = {
+                font
+                for lang_code in _INDIC_FONT_CANDIDATES
+                if (font := preferred_font_for_language(lang_code, font_names))
+                and font != preferred_indic
+            }
+            font_widget_key = localized_widget_key("font_name_select")
+            current_widget_font = st.session_state.get(font_widget_key, saved_font_name)
+            if is_indic_lang:
+                if preferred_indic is None:
+                    st.warning(tr("Indic Subtitle Font Missing"))
+                elif (
+                    last_subtitle_lang != video_language
+                    or current_widget_font in _NON_INDIC_DEFAULT_FONTS
+                    or current_widget_font in other_indic_fonts
+                ):
+                    saved_font_name = preferred_indic
+                    _set_stable_widget_value("font_name_select", preferred_indic)
+                    _set_runtime_config("ui", "font_name", preferred_indic)
+                    st.session_state["_auto_selected_indic_font"] = preferred_indic
+            elif (
+                last_subtitle_lang.lower().replace("_", "-").startswith(("bn", "hi"))
+                and auto_indic_font
+                and current_widget_font == auto_indic_font
+                and default_font in font_names
+            ):
+                saved_font_name = default_font
+                _set_stable_widget_value("font_name_select", default_font)
+                _set_runtime_config("ui", "font_name", default_font)
+                st.session_state.pop("_auto_selected_indic_font", None)
+            st.session_state["_last_subtitle_video_language"] = video_language
             if font_names:
                 fallback_font = default_font if default_font in font_names else min(font_names)
                 params.font_name = grouped_selectbox(

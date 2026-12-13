@@ -1675,6 +1675,15 @@ def generate_video(
     if params.subtitle_enabled:
         if not params.font_name:
             params.font_name = "STHeitiMedium.ttc"
+        video_lang = str(getattr(params, "video_language", "") or "").strip().lower().replace("_", "-")
+        if params.font_name in {"MicrosoftYaHeiBold.ttc", "STHeitiMedium.ttc"}:
+            indic_fallback = (
+                "NotoSansBengali-Regular.ttf" if video_lang.startswith("bn")
+                else "NotoSansDevanagari-Regular.ttf" if video_lang.startswith("hi")
+                else ""
+            )
+            if indic_fallback and os.path.isfile(os.path.join(utils.font_dir(), indic_fallback)):
+                params.font_name = indic_fallback
         # API 入口虽已预检，WebUI、CLI 和内部调用仍可直接进入渲染层；
         # 始终以真实路径校验字体必须留在 resource/fonts，阻断绝对路径、
         # ../ 穿越及指向目录外的符号链接，再交给 PIL/MoviePy 打开。

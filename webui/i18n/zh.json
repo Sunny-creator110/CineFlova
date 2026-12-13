@@ -983,6 +983,7 @@
     "Gnani Language": "Gnani 语音语言",
     "Gnani Default Voice": "默认音色（随所选模型变化）",
     "Gnani Speed And Language Hint": "Gnani 支持印地语、孟加拉语等 10 种印度语言（不支持奥里亚语）。Timbre v3.0 语速支持 0.8×/1.0×/1.2×，v2.5 限制为 0.85×–1.15×。",
+    "Indic Subtitle Font Missing": "未在 resource/fonts/ 中找到孟加拉语/印地语字体。请将 NotoSansBengali-Regular.ttf 或 NotoSansDevanagari-Regular.ttf 放入 resource/fonts/。",
     "Voice Locale bn-IN": "孟加拉语（印度）",
     "Voice Locale hi-IN": "印地语（印度）",
     "Voice Locale en-IN": "英语（印度）",

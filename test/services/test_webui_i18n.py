@@ -393,6 +393,7 @@ ENGLISH_FALLBACK_KEYS = frozenset(
         "Gnani Language",
         "Gnani Default Voice",
         "Gnani Speed And Language Hint",
+        "Indic Subtitle Font Missing",
         "Voice Locale bn-IN",
         "Voice Locale hi-IN",
         "Voice Locale en-IN",
