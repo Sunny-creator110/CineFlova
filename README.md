@@ -150,26 +150,33 @@ Licensed under the [MIT License](LICENSE). Built upon the open-source [MoneyPrin
 
 > **Pitch:** AI writes the script (Gemini), an Indian-language AI voice reads it (Gnani), and matching stock footage is edited into a finished video.
 
-*CineFlova's default video workflow uses curated **stock footage** (Coverr / Pexels / Pixabay) matched by search keywords; it does **not** generate video with AI unless you explicitly select and configure an AI Video provider.*
+*CineFlova's default video workflow uses curated **stock footage** (Coverr / Pexels / Pixabay) matched by search keywords; it does **not** generate video with AI unless you explicitly select and configure an AI Video provider. When using **Material Source -> AI Image** (`Cloudflare Workers AI (free)` or `Pollinations (no key)`), scenes are generated as AI images and animated with zoom/pan; this is not AI video generation.*
 
 ### What's New
 
 1. **Gnani Vachana TTS (`gnani`)** — First-class Indian-language voiceover support (`bn-IN`, `hi-IN`, `en-IN`, `hi-en`, `ta-IN`, `te-IN`, `kn-IN`, `ml-IN`, `mr-IN`, `pa-IN`, `gu-IN`; Odia is excluded because Gnani does not support it) across `timbre-v3.0` (34 voices) and `timbre-v2.5` (42 voices).
 2. **Chunked, Rate-Limit-Aware Speech Pipeline** — Automatically splits scripts under Gnani's 2,048-character limit at sentence boundaries, sends requests sequentially with exponential backoff on `429`/`503`, measures each synthesized WAV chunk's duration, and generates synced subtitles.
 3. **Bengali (`bn-IN`) & Hindi (`hi-IN`) Subtitle Typography** — Bundles `NotoSansBengali-Regular.ttf` and `NotoSansDevanagari-Regular.ttf` under `resource/fonts/` and auto-selects them when `bn-IN` or `hi-IN` is picked as Script Language (keeping English defaults untouched).
-4. **Stock Material UI & Warning Fixes** — Syncs the **Material Source** dropdown with the active/configured stock provider (e.g., Coverr) and warns clearly before generation when the selected source lacks an API key.
+4. **Free AI Image Storyboarding (`Cloudflare Workers AI (free)` & `Pollinations (no key)`)** — Converts each script segment (capped at up to 10 scenes per video, cached by prompt) into culturally faithful English scene prompts, renders aspect-matched images (`9:16` portrait default) via Cloudflare `@cf/black-forest-labs/flux-1-schnell` or best-effort no-key Pollinations, and animates them with smooth zoom/pan.
+5. **Stock Material UI & Warning Fixes** — Syncs the **Material Source** dropdown with the active/configured stock provider (e.g., Coverr) and warns clearly before generation when the selected source lacks an API key.
 
-### Setup (`GEMINI_API_KEY` + `GNANI_API_KEY` + Coverr)
+### Setup (`GEMINI_API_KEY` + `GNANI_API_KEY` + Coverr / Cloudflare Free AI Image)
 
-You can configure keys either in **WebUI Settings** or in `config.toml` / `.env`:
+1. Get your free **Cloudflare Account ID** from the Cloudflare dashboard URL / Workers & Pages overview, and create an API token at `https://dash.cloudflare.com/profile/api-tokens` using the **Workers AI (Read / Edit)** permission template.
+2. Enter `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` either in **WebUI Settings -> Material Source Settings -> AI Image -> Cloudflare Workers AI (free)**, in `.env`, or in `config.toml` (or choose **Pollinations (no key)** for best-effort zero-key fallback).
 
 ```toml
 # config.toml (placeholders only — never commit real keys)
 [app]
 llm_provider = "gemini"
 gemini_api_key = "YOUR_GEMINI_API_KEY"
-video_source = "coverr"
+video_source = "coverr" # or "cloudflare_image" / "pollinations_image"
 coverr_api_keys = ["YOUR_COVERR_API_KEY"]
+
+# Free AI Image (Cloudflare Workers AI flux-1-schnell)
+cloudflare_account_id = "YOUR_CLOUDFLARE_ACCOUNT_ID"
+cloudflare_api_token = "YOUR_CLOUDFLARE_API_TOKEN"
+cloudflare_image_model = "@cf/black-forest-labs/flux-1-schnell"
 
 [ui]
 tts_server = "gnani"
@@ -190,9 +197,13 @@ voice = "Shivani"
 4. In **Audio Studio**, select **Voiceover Service** -> **Gnani**, pick a voice (`Shivani` or `Arko` for `timbre-v3.0`, or `Kirra`/`Dhruva` for `timbre-v2.5`), and test **Voice Sample**.
 5. In **Subtitle Studio**, confirm the font switched automatically to `NotoSansBengali-Regular.ttf` (or `NotoSansDevanagari-Regular.ttf`), then click **Generate Video**.
 
-### Smoke Test
+### Smoke Tests
 
 ```powershell
 $env:GNANI_API_KEY = "YOUR_GNANI_API_KEY"
 .\.venv\Scripts\python.exe scripts\smoke_test_gnani.py
+
+$env:CLOUDFLARE_ACCOUNT_ID = "YOUR_CLOUDFLARE_ACCOUNT_ID"
+$env:CLOUDFLARE_API_TOKEN = "YOUR_CLOUDFLARE_API_TOKEN"
+.\.venv\Scripts\python.exe scripts\smoke_test_image.py
 ```

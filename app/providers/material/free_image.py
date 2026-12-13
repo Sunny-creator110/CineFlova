@@ -254,6 +254,7 @@ def _write_material_png(
     png_bytes: bytes, cache_path: str, save_dir: str, provider: str
 ) -> str:
     try:
+        os.makedirs(os.path.dirname(cache_path), exist_ok=True)
         tmp_cache = f"{cache_path}.{uuid.uuid4().hex[:8]}.tmp"
         with open(tmp_cache, "wb") as f:
             f.write(png_bytes)

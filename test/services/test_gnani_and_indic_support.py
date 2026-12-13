@@ -202,7 +202,14 @@ def test_indic_fonts_present_and_auto_selected():
 def test_webui_gnani_settings_indic_font_and_material_source_sync():
     main_py = str(Path(__file__).resolve().parents[2] / "webui" / "Main.py")
     test_app = dict(config.app, video_source="coverr", coverr_api_keys=["coverr-test"], pexels_api_keys=[])
-    test_ui = dict(config.ui, language="en", voice_mode="tts", tts_server="azure-tts-v1", font_name="MicrosoftYaHeiBold.ttc")
+    test_ui = dict(
+        config.ui,
+        language="en",
+        video_language="en-US",
+        voice_mode="tts",
+        tts_server="azure-tts-v1",
+        font_name="MicrosoftYaHeiBold.ttc",
+    )
     test_gnani = dict(config.gnani, api_key="", model="timbre-v3.0", language="auto", voice="Shivani")
 
     with (

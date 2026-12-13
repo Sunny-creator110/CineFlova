@@ -738,10 +738,11 @@ Built on the open-source [MoneyPrinterTurbo](https://github.com/harry0703/MoneyP
 
 > **Pitch:** AI writes the script (Gemini), an Indian-language AI voice reads it (Gnani), and matching stock footage is edited into a finished video.
 
-Default video mode in CineFlova uses stock footage (Coverr / Pexels / Pixabay); it does not generate video with AI unless an AI Video provider is configured.
+Default video mode in CineFlova uses stock footage (Coverr / Pexels / Pixabay); it does not generate video with AI unless an AI Video provider is configured. When using **AI Image** (`Cloudflare Workers AI (free)` or `Pollinations (no key)`), scenes are generated as AI images and animated with zoom/pan; this is not AI video generation.
 
 - **Gnani Vachana TTS (`gnani`)**: Indian-language TTS (`bn-IN`, `hi-IN`, `en-IN`, `hi-en`, `ta-IN`, `te-IN`, `kn-IN`, `ml-IN`, `mr-IN`, `pa-IN`, `gu-IN`; Odia unsupported by Gnani) via `POST https://api.vachana.ai/api/v1/tts/inference` with sequential sentence chunking (`< 2048` chars), `429`/`503` exponential backoff retry, speed mapping/clamping, and chunk-aligned subtitle timings.
+- **Free AI Image Storyboarding**: Added `Cloudflare Workers AI (free)` (`@cf/black-forest-labs/flux-1-schnell`, cached by prompt, capped at up to 10 scenes/video) and `Pollinations (no key)` fallback under `AI Image`, converting Bengali/Hindi/English script segments into culturally faithful English scene prompts animated with zoom/pan.
 - **Bengali & Hindi Subtitles**: Added `NotoSansBengali-Regular.ttf` and `NotoSansDevanagari-Regular.ttf` in `resource/fonts/` with automatic font selection for `bn-IN` and `hi-IN`.
 - **UI Consistency**: Material Source dropdown reflects the configured/in-use stock provider cleanly and warns before generation if the selected source has no API key.
 
-See [`README.md`](README.md#hackodisha-60-additions) and `scripts/smoke_test_gnani.py` for setup placeholders and walkthrough steps.
+See [`README.md`](README.md#hackodisha-60-additions), `scripts/smoke_test_gnani.py`, and `scripts/smoke_test_image.py` for setup placeholders and walkthrough steps.
