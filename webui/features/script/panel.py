@@ -92,6 +92,17 @@ def render_local_script_generation(params, *, tr, run_llm_read_operation):
             if not script:
                 # No keyword request for a script that was not generated.
                 return "", []
+            active_source = str(app_config_snapshot.get("video_source", "") or "").strip()
+            if active_source in {"cloudflare_image", "pollinations_image"}:
+                from app.providers.material import free_image
+
+                prompts = llm.generate_image_prompts(
+                    params.video_subject,
+                    script,
+                    max_scenes=free_image.MAX_FREE_IMAGES_PER_VIDEO,
+                    app_config=app_config_snapshot,
+                )
+                return script, prompts
             terms = llm.generate_terms(
                 params.video_subject,
                 script,
@@ -112,7 +123,11 @@ def render_local_script_generation(params, *, tr, run_llm_read_operation):
             st.error(tr("Video Script Generation Failed"))
         else:
             st.session_state["video_script"] = script
-            st.session_state["video_terms"] = ", ".join(terms)
+            active_source = str(
+                config.snapshot_config_with_pending(config.app).get("video_source", "") or ""
+            ).strip()
+            separator = "\n" if active_source in {"cloudflare_image", "pollinations_image"} else ", "
+            st.session_state["video_terms"] = separator.join(terms)
             st.session_state["loomloom_video_scene_autofill_digest"] = hashlib.sha256(
                 script.strip().encode("utf-8")
             ).hexdigest()

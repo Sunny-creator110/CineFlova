@@ -748,21 +748,39 @@ def _render_script_settings(panel, params):
                     st.warning(tr("Please Enter the Video Subject"))
                 else:
                     with st.spinner(tr("Generating Video Keywords")):
-                        terms = _run_llm_read_operation(
-                            "generate_terms",
-                            lambda app_config_snapshot: llm.generate_terms(
-                                params.video_subject,
-                                params.video_script,
-                                amount=8 if params.match_materials_to_script else 5,
-                                match_script_order=params.match_materials_to_script,
-                                app_config=app_config_snapshot,
-                                keyword_language="zh" if regenerate_chinese else "en",
-                            ),
-                        )
+                        if video_source in {"cloudflare_image", "pollinations_image"}:
+                            from app.providers.material import free_image
+
+                            terms = _run_llm_read_operation(
+                                "generate_image_prompts",
+                                lambda app_config_snapshot: llm.generate_image_prompts(
+                                    params.video_subject,
+                                    params.video_script,
+                                    max_scenes=free_image.MAX_FREE_IMAGES_PER_VIDEO,
+                                    app_config=app_config_snapshot,
+                                ),
+                            )
+                        else:
+                            terms = _run_llm_read_operation(
+                                "generate_terms",
+                                lambda app_config_snapshot: llm.generate_terms(
+                                    params.video_subject,
+                                    params.video_script,
+                                    amount=8 if params.match_materials_to_script else 5,
+                                    match_script_order=params.match_materials_to_script,
+                                    app_config=app_config_snapshot,
+                                    keyword_language="zh" if regenerate_chinese else "en",
+                                ),
+                            )
                         if not terms:
                             st.error(tr("Video Keywords Generation Failed"))
                         else:
-                            st.session_state["video_terms"] = ", ".join(terms)
+                            separator = (
+                                "\n"
+                                if video_source in {"cloudflare_image", "pollinations_image"}
+                                else ", "
+                            )
+                            st.session_state["video_terms"] = separator.join(terms)
 
             params.video_terms = st.text_area(
                 tr("Aigei Video Keywords" if is_aigei else "Video Keywords"),

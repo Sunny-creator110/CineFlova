@@ -826,5 +826,5 @@ def render_material_provider_settings(provider, *, tr):
             ),
         )
         _set_runtime_config("app", "useapi_image_model", useapi_image_model)
-    elif provider in {"codex_image", "openai_image"}:
+    elif provider in {"codex_image", "openai_image", "cloudflare_image", "pollinations_image"}:
         render_material_image_settings(provider, app_settings, tr=tr)

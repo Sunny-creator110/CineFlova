@@ -63,6 +63,12 @@ def render_material_guide(panel, provider, group_help, *, tr):
             "useapi.net Nano Banana Images Help",
             "useapi.net API Token Help",
         ),
+        "cloudflare_image": (
+            "Cloudflare AI Image Guide",
+        ),
+        "pollinations_image": (
+            "Pollinations AI Image Guide",
+        ),
         "nvidia_nim_video": ("NVIDIA NIM Video Key Help",),
         "local_ai_video": ("Local AI Video Help",),
         "codex_image": ("codex.image.help",),
@@ -253,6 +259,72 @@ def render_material_image_settings(provider, app_settings, *, tr):
                 "openai_image_prompt_template",
                 openai_image_prompt_template.strip(),
             )
+    elif provider == "cloudflare_image":
+        from app.providers.material import free_image
+
+        account_id = st.text_input(
+            tr("Cloudflare Account ID"),
+            value=str(app_settings.get("cloudflare_account_id", "") or ""),
+            help=tr("Cloudflare Account ID Help"),
+            key="cloudflare_account_id_input",
+            on_change=save_setting_from_widget,
+            args=("app", "cloudflare_account_id", "cloudflare_account_id_input", str.strip),
+        )
+        _set_runtime_config("app", "cloudflare_account_id", account_id.strip())
+
+        api_token = st.text_input(
+            material_credential_label("Cloudflare API Token", tr=tr),
+            value=str(app_settings.get("cloudflare_api_token", "") or ""),
+            type="password",
+            help=tr("Cloudflare API Token Help"),
+            key="cloudflare_api_token_input",
+            on_change=save_setting_from_widget,
+            args=("app", "cloudflare_api_token", "cloudflare_api_token_input", str.strip),
+        )
+        _set_runtime_config("app", "cloudflare_api_token", api_token.strip())
+
+        cf_model = st.text_input(
+            tr("Model Name"),
+            value=str(app_settings.get("cloudflare_image_model", "") or ""),
+            placeholder=free_image.CLOUDFLARE_DEFAULT_IMAGE_MODEL,
+            key="cloudflare_image_model_input",
+            on_change=save_setting_from_widget,
+            args=("app", "cloudflare_image_model", "cloudflare_image_model_input", str.strip),
+        )
+        _set_runtime_config("app", "cloudflare_image_model", cf_model.strip())
+
+        cf_style = st.text_input(
+            tr("AI Image Visual Style Suffix"),
+            value=str(app_settings.get("cloudflare_image_style", "") or ""),
+            placeholder=free_image.DEFAULT_IMAGE_STYLE_SUFFIX,
+            key="cloudflare_image_style_input",
+            on_change=save_setting_from_widget,
+            args=("app", "cloudflare_image_style", "cloudflare_image_style_input", str.strip),
+        )
+        _set_runtime_config("app", "cloudflare_image_style", cf_style.strip())
+    elif provider == "pollinations_image":
+        from app.providers.material import free_image
+
+        st.caption(tr("Pollinations No Key Required Notice"))
+        pol_model = st.text_input(
+            tr("Model Name"),
+            value=str(app_settings.get("pollinations_image_model", "") or ""),
+            placeholder=free_image.POLLINATIONS_DEFAULT_IMAGE_MODEL,
+            key="pollinations_image_model_input",
+            on_change=save_setting_from_widget,
+            args=("app", "pollinations_image_model", "pollinations_image_model_input", str.strip),
+        )
+        _set_runtime_config("app", "pollinations_image_model", pol_model.strip())
+
+        pol_style = st.text_input(
+            tr("AI Image Visual Style Suffix"),
+            value=str(app_settings.get("pollinations_image_style", "") or ""),
+            placeholder=free_image.DEFAULT_IMAGE_STYLE_SUFFIX,
+            key="pollinations_image_style_input",
+            on_change=save_setting_from_widget,
+            args=("app", "pollinations_image_style", "pollinations_image_style_input", str.strip),
+        )
+        _set_runtime_config("app", "pollinations_image_style", pol_style.strip())
 
 
 def render_wavespeed_settings(*, tr):

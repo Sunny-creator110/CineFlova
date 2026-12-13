@@ -91,6 +91,11 @@ def is_cloudflare_image_enabled(
     )
 
 
+def is_pollinations_image_enabled(app_config: dict | None = None) -> bool:
+    """Pollinations public endpoint requires no API key."""
+    return True
+
+
 def get_cloudflare_model(app_config: dict | None = None) -> str:
     settings = config.snapshot_config_with_pending(config.app) if app_config is None else app_config
     return _text(settings.get("cloudflare_image_model")) or CLOUDFLARE_DEFAULT_IMAGE_MODEL

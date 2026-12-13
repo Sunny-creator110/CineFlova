@@ -3,7 +3,7 @@
 import streamlit as st
 
 from app.config import config
-from app.providers.material import image
+from app.providers.material import free_image, image
 from app.providers.material.common import normalize_api_keys
 from app.providers.material.registry import VIDEO_SOURCE_GROUPS
 from app.providers.tts import gnani
@@ -227,6 +227,11 @@ def prepare_generation_inputs(
         config.snapshot_config_with_pending(config.app)
     ):
         raise GenerationAdmissionError(tr("Please Configure the OpenAI Image Source"))
+
+    if params.video_source == "cloudflare_image" and not free_image.is_cloudflare_image_enabled(
+        config.snapshot_config_with_pending(config.app)
+    ):
+        raise GenerationAdmissionError(tr("Please Configure Cloudflare Workers AI"))
 
     loomloom_video_request = None
     if params.video_source == "loomloom":

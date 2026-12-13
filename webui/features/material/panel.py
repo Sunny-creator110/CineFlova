@@ -216,6 +216,10 @@ def render_video_settings(
                 st.caption(tr("useapi.net AI Video Help"))
             if params.video_source == "useapi_image":
                 st.caption(tr("useapi.net Nano Banana Images Help"))
+            if params.video_source == "cloudflare_image":
+                st.caption(tr("Cloudflare AI Image Help"))
+            if params.video_source == "pollinations_image":
+                st.caption(tr("Pollinations AI Image Help"))
             if params.video_source == "nvidia_nim_video":
                 st.caption(tr("NVIDIA NIM AI Video Help"))
             if params.video_source == "local_ai_video":
@@ -358,7 +362,8 @@ def render_video_settings(
             )
 
             if params.video_source in {
-                "local", "openai_image", "codex_image", "useapi_image"
+                "local", "openai_image", "codex_image", "useapi_image",
+                "cloudflare_image", "pollinations_image",
             }:
                 image_motion_labels = {
                     ImageMotion.static.value: tr("Static Image"),

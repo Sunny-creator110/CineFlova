@@ -38,6 +38,8 @@ FIELDS = {
     "openai_image": ("ai_image", "openai_image_base_url_input"),
     "codex_image": ("ai_image", "codex_image_timeout_input"),
     "useapi_image": ("ai_image", "useapi_image_api_token_input"),
+    "cloudflare_image": ("ai_image", "cloudflare_api_token_input"),
+    "pollinations_image": ("ai_image", "pollinations_image_model_input"),
 }
 
 
